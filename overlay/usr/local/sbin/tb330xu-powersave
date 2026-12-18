@@ -1,0 +1,71 @@
+#!/usr/bin/python3
+"""Lightweight screen-off power-saving daemon for TB330XU.
+
+Watches /sys/class/backlight/tb330fu_bl/bl_power (managed by simpledrm DPMS):
+  - Screen OFF (bl_power != 0): drops all CPU policies to cpuinfo_min_freq (500/850 MHz)
+    and sets powersave governor (if available).
+  - Screen ON  (bl_power == 0): restores cpuinfo_max_freq (1.8/2.0 GHz) and original governor.
+"""
+import glob
+import os
+import time
+
+BL_POWER = "/sys/class/backlight/tb330fu_bl/bl_power"
+
+
+def read_text(path: str) -> str:
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def write_text(path: str, val: str) -> None:
+    try:
+        with open(path, "w") as f:
+            f.write(val + "\n")
+    except OSError:
+        pass
+
+
+def set_power_mode(sleep: bool, saved_govs: dict) -> None:
+    for policy in sorted(glob.glob("/sys/devices/system/cpu/cpufreq/policy*")):
+        gov_path = os.path.join(policy, "scaling_governor")
+        avail_path = os.path.join(policy, "scaling_available_governors")
+        min_path = os.path.join(policy, "cpuinfo_min_freq")
+        max_path = os.path.join(policy, "cpuinfo_max_freq")
+        smax_path = os.path.join(policy, "scaling_max_freq")
+
+        if sleep:
+            cur_gov = read_text(gov_path)
+            if cur_gov and policy not in saved_govs:
+                saved_govs[policy] = cur_gov
+            if "powersave" in read_text(avail_path).split():
+                write_text(gov_path, "powersave")
+            fmin = read_text(min_path)
+            if fmin:
+                write_text(smax_path, fmin)
+        else:
+            fmax = read_text(max_path)
+            if fmax:
+                write_text(smax_path, fmax)
+            orig_gov = saved_govs.get(policy, "schedutil")
+            if orig_gov in read_text(avail_path).split():
+                write_text(gov_path, orig_gov)
+
+
+def main() -> None:
+    last_off = None
+    saved_govs: dict[str, str] = {}
+    while True:
+        val = read_text(BL_POWER)
+        is_off = val not in ("", "0")
+        if is_off != last_off:
+            set_power_mode(is_off, saved_govs)
+            last_off = is_off
+        time.sleep(1.0)
+
+
+if __name__ == "__main__":
+    main()

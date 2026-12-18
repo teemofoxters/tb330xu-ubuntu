@@ -106,10 +106,10 @@ chroot "$R" /usr/sbin/usermod -aG render,video "$TB_USER"
 sed -i 's/himax-touchscreen/NVTCapacitiveTouchScreen/' "$R/usr/local/sbin/tb330fu-touchd"
 sed -i 's/himax-touchscreen/NVTCapacitiveTouchScreen/' "$R/etc/udev/rules.d/90-tb330fu-touch.rules"
 
-# 3. Lenovo Tab Pen stylus fix + PipeWire 4-speaker ALSA sink
+# 3. Lenovo Tab Pen stylus fix + PipeWire 4-speaker ALSA sink + screen-off powersave
 cp -a "$PORT_DIR/overlay/." "$R/"
-chmod 0755 "$R/usr/local/sbin/tb330xu-stylus-fix"
-systemctl --root="$R" enable tb330xu-stylus-fix.service
+chmod 0755 "$R/usr/local/sbin/tb330xu-stylus-fix" "$R/usr/local/sbin/tb330xu-powersave"
+systemctl --root="$R" enable tb330xu-stylus-fix.service tb330xu-powersave.service
 
 # 4. Enable 4x AW883xx audio bring-up & PipeWire/ALSA packages
 chroot "$R" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get update

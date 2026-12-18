@@ -1,0 +1,12 @@
+[Unit]
+Description=TB330XU screen-off CPU power-saving daemon
+After=tb330fu-cpufreq.service tb330fu-gpu.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/tb330xu-powersave
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
