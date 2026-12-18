@@ -137,6 +137,7 @@ amixer -c 0 sset 'PGA1' 3 >/dev/null 2>&1 || true
 amixer -c 0 sset 'PGA2' 3 >/dev/null 2>&1 || true
 amixer -c 0 sset 'UL1_CH1 ADDA_UL_CH1' on >/dev/null 2>&1 || true
 amixer -c 0 sset 'UL1_CH2 ADDA_UL_CH2' on >/dev/null 2>&1 || true
+runuser -u ubuntu -- env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user restart pipewire pipewire-pulse wireplumber >/dev/null 2>&1 || true
 exit 0
 AEOF
 systemctl --root="$R" enable tb330fu-audio.service

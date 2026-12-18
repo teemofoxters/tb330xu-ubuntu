@@ -45,8 +45,7 @@ done
 # 2. Keep DRAM VDDQ regulator always-on (prevents crash at t=30s regulator_late_cleanup)
 fdtput "$fdt" /pwrap@1000d000/mt6358-pmic/mt6358regulator/ldo_vdram2 regulator-always-on
 
-# 3. Disable SD card controller for first bring-up
-fdtput -t s "$fdt" /mmc@11240000 status disabled
+# 3. Keep mmc@11240000 (microSD card slot) enabled (dvfsrc-vcore-supply already removed above)
 
 # 4. Disable LTE modem IPC / CCCI nodes so modem does not interfere with bring-up
 for m in /ccifdriver@10209000 /cldmadriver@10014000 /ccci-scp /radio_md_cfg /modem_temp_share@10018000; do
