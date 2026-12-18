@@ -68,14 +68,25 @@ find "$VEXT/vr00" "$VEXT/system_dlkm" "$VEXT/vendor_dlkm" -name "*.ko" -exec cp 
 DLKM_MODS=$(find "$VEXT/vendor_dlkm" -type d -name "modules" | head -1)
 FW_DIR="$VEXT/vendor/firmware"
 
-# Build remaining 4 out-of-tree modules
+# Build remaining 4 out-of-tree modules (using TB330XU spmstub with modem-audio stubs)
+cp "$PORT_DIR/patches/tb330fu_spmstub.c" kernel-modules/spmstub/tb330fu_spmstub.c
 export TB_VENDOR_MODULES="$DLKM_MODS"
 scripts/build-modules.sh shot peek spmstub ppmtemp
+python3 scripts/patch-crc.py \
+    "$TB_WORK/modules/tb330fu_spmstub.ko" \
+    "$TB_WORK/modules/tb330fu_spmstub.ko.xu" \
+    "$DLKM_MODS/snd-soc-mtk-common.ko" \
+    get_md_resv_mem_info get_smem_phy_start_addr
+mv "$TB_WORK/modules/tb330fu_spmstub.ko.xu" "$TB_WORK/modules/tb330fu_spmstub.ko"
 cp "$TB_WORK/modules/"*.ko "$TB_WORK/modules/SHA256SUMS" "$TB_DIST/modules/"
 
 # Fix upstream set -u bug on optional 4th argument in collect-vendor-files.sh
 sed -i 's/\$4/\${4:-}/g' rootfs/collect-vendor-files.sh
 rootfs/collect-vendor-files.sh "$FW_DIR" "$ALL_KO"
+
+# Add mtk-btcvsd.ko BEFORE mt6768-mt6358.ko (prevents -517 deferred_probe UAF)
+cp "$ALL_KO/mtk-btcvsd.ko" "$TB_ROOTFS_WORK/vendor-files/audio/"
+sed -i '/^mt6768-mt6358$/i mtk-btcvsd' "$TB_ROOTFS_WORK/vendor-files/audio/order.txt"
 
 # Build Ubuntu 24.04 rootfs tree
 rm -rf "$TB_ROOTFS_WORK/tree"
@@ -95,10 +106,29 @@ chroot "$R" /usr/sbin/usermod -aG render,video "$TB_USER"
 sed -i 's/himax-touchscreen/NVTCapacitiveTouchScreen/' "$R/usr/local/sbin/tb330fu-touchd"
 sed -i 's/himax-touchscreen/NVTCapacitiveTouchScreen/' "$R/etc/udev/rules.d/90-tb330fu-touch.rules"
 
-# 3. Lenovo Tab Pen stylus fix (EVIOCSABS resolution=81 + /proc/support_pen + udev calibration)
+# 3. Lenovo Tab Pen stylus fix + PipeWire 4-speaker ALSA sink
 cp -a "$PORT_DIR/overlay/." "$R/"
 chmod 0755 "$R/usr/local/sbin/tb330xu-stylus-fix"
 systemctl --root="$R" enable tb330xu-stylus-fix.service
+
+# 4. Enable 4x AW883xx audio bring-up & PipeWire/ALSA packages
+chroot "$R" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get update
+chroot "$R" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    alsa-utils pipewire pipewire-pulse wireplumber pipewire-alsa
+chroot "$R" apt-get clean
+sed -i 's/^exit 0$//' "$R/usr/libexec/tb330fu-audio.sh"
+cat >> "$R/usr/libexec/tb330fu-audio.sh" <<'AEOF'
+
+# TB330XU: route DL1 (Playback_1) -> I2S1 -> 4x AW883xx smart speakers
+amixer -c 0 sset 'I2S1_CH1 DL1_CH1' on >/dev/null 2>&1 || true
+amixer -c 0 sset 'I2S1_CH2 DL1_CH2' on >/dev/null 2>&1 || true
+amixer -c 0 sset 'Ext_Speaker_Amp' on >/dev/null 2>&1 || true
+for i in 0 1 2 3; do
+    amixer -c 0 sset "aw_dev_${i}_switch" Enable >/dev/null 2>&1 || true
+done
+exit 0
+AEOF
+systemctl --root="$R" enable tb330fu-audio.service
 
 # Pack ext4 + Android sparse image for fastboot
 rootfs/make-image.sh

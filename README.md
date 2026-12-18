@@ -19,7 +19,8 @@ Native **Ubuntu 24.04 LTS (GNOME Wayland)** port for the **Lenovo Tab M11 LTE (`
 | **CPU DVFS** | Работает | A55 / A75 до **2.0 GHz** (`tb330fu-cpufreq`) |
 | **Батарея, кнопки, USB-NCM / Serial** | Работает | Заряд батареи, кнопки питания/громкости (`mtk-pmic-keys`, `mtk-kpd`), USB-сеть `192.168.7.2` + консоль `/dev/cu.usbmodem*` (`ttyGS0`) |
 | **LTE-модем** | Отключён намеренно | Узлы CCCI/IPC (`ccifdriver`, `cldmadriver`, `ccci-scp`, `radio_md_cfg`, `modem_temp_share`) отключены в DTB, чтобы не мешать загрузке. Разделы `md1img_a/b`, `nvram`, `nvdata`, `protect1`, `protect2` **не затрагиваются**. |
-| **Звук / Камера / Сон** | Не реализовано | Унаследовано от `tb330fu-ubuntu` (таймаут I2C3 на усилителях `aw883xx`, см. `docs/PORTING_REPORT.md`). |
+| **Звук (4× AW883xx динамика)** | **Работает!** | `mt6768-mt6358` + 4× `aw883xx` (I2C3 `0x34..0x37`, chip `0x2066`), расширенный `tb330fu_spmstub.ko` (+2 модемные заглушки), `mtk-btcvsd.ko` до `mt6768-mt6358.ko`, ALSA `DL1 → I2S1` + PipeWire `hw:0,0` |
+| **Камера / Сон** | Не реализовано | Унаследовано от `tb330fu-ubuntu`. |
 
 ---
 
@@ -67,6 +68,11 @@ Native **Ubuntu 24.04 LTS (GNOME Wayland)** port for the **Lenovo Tab M11 LTE (`
    - Добавление `ubuntu` в группу `render` (`usermod -aG render,video ubuntu`) в [`scripts/build-rootfs-tb330xu.sh`](scripts/build-rootfs-tb330xu.sh) мгновенно включило аппаратный **Mali-G52 r1 (Panfrost)**.
 8. **Недостающие 11 модулей для Wi-Fi / BT / кнопок / CPU DVFS:**
    - Часть модулей (`rfkill`, `bluetooth`, `btbcm`, `btqca`, `hci_uart`) лежит в `system_dlkm.img`, а `mtk-pmic-keys`, `mtk-kpd`, `pmic_lbat_service`, `pmic_lvsys_notify`, `emimpu`, `mtk_cpuhp` — в `vendor_ramdisk00`. В `build-rootfs-tb330xu.sh` объединены все 3 источника (`vendor_dlkm` + `system_dlkm` + `vr00`) → **0 отсутствующих модулей**.
+9. **Полноценный звук на 4 динамика (`AW883xx` + PipeWire):**
+   - На родном ROW LK все 4 усилителя `aw883xx` (`0x34..0x37`, chip id `0x2066`) на I2C3 определились без таймаута (`dev_cnt 4 probe completed successfully`).
+   - В LTE-версии `snd-soc-mtk-common.ko` импортирует 2 модемные функции (`get_md_resv_mem_info`, `get_smem_phy_start_addr`) — добавлены безопасные заглушки в [`patches/tb330fu_spmstub.c`](patches/tb330fu_spmstub.c) с патчингом CRC через `patch-crc.py`.
+   - `mt6768-mt6358.ko` требует `mtk-btcvsd.ko` (`18050000.mtk-btcvsd-snd`) **до** своей загрузки (иначе при повторном `deferred_probe` после `-517` срабатывает use-after-free в `snd_card_register`). После добавления `mtk-btcvsd` в `order.txt` перед `mt6768-mt6358` звуковая карта `0 [mt6768mt6358]` регистрируется с первого раза.
+   - Включён маршрут ALSA (`I2S1_CH1/CH2 DL1_CH1/CH2`, `Ext_Speaker_Amp`, `aw_dev_0..3_switch = Enable`) и добавлен статический PipeWire sink [`99-tb330xu-speakers.conf`](overlay/etc/pipewire/pipewire.conf.d/99-tb330xu-speakers.conf) на `hw:0,0` (48 kHz, S16LE).
 
 ---
 
