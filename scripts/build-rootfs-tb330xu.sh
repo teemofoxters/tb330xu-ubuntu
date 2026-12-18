@@ -126,6 +126,17 @@ amixer -c 0 sset 'Ext_Speaker_Amp' on >/dev/null 2>&1 || true
 for i in 0 1 2 3; do
     amixer -c 0 sset "aw_dev_${i}_switch" Enable >/dev/null 2>&1 || true
 done
+
+# TB330XU: enable built-in microphone (MT6358 AIN0 -> UL1 Capture_1 hw:0,4)
+amixer -c 0 sset 'Mic Type Mux' 'DCC' >/dev/null 2>&1 || true
+amixer -c 0 sset 'PGA L Mux' 'AIN0' >/dev/null 2>&1 || true
+amixer -c 0 sset 'PGA R Mux' 'AIN0' >/dev/null 2>&1 || true
+amixer -c 0 sset 'ADC L Mux' 'Left Preamplifier' >/dev/null 2>&1 || true
+amixer -c 0 sset 'ADC R Mux' 'Right Preamplifier' >/dev/null 2>&1 || true
+amixer -c 0 sset 'PGA1' 3 >/dev/null 2>&1 || true
+amixer -c 0 sset 'PGA2' 3 >/dev/null 2>&1 || true
+amixer -c 0 sset 'UL1_CH1 ADDA_UL_CH1' on >/dev/null 2>&1 || true
+amixer -c 0 sset 'UL1_CH2 ADDA_UL_CH2' on >/dev/null 2>&1 || true
 exit 0
 AEOF
 systemctl --root="$R" enable tb330fu-audio.service

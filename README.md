@@ -19,7 +19,7 @@ Native **Ubuntu 24.04 LTS (GNOME Wayland)** port for the **Lenovo Tab M11 LTE (`
 | **CPU DVFS** | Работает | A55 / A75 до **2.0 GHz** (`tb330fu-cpufreq`) |
 | **Батарея, кнопки, USB-NCM / Serial** | Работает | Заряд батареи, кнопки питания/громкости (`mtk-pmic-keys`, `mtk-kpd`), USB-сеть `192.168.7.2` + консоль `/dev/cu.usbmodem*` (`ttyGS0`) |
 | **LTE-модем** | Отключён намеренно | Узлы CCCI/IPC (`ccifdriver`, `cldmadriver`, `ccci-scp`, `radio_md_cfg`, `modem_temp_share`) отключены в DTB, чтобы не мешать загрузке. Разделы `md1img_a/b`, `nvram`, `nvdata`, `protect1`, `protect2` **не затрагиваются**. |
-| **Звук (4× AW883xx динамика)** | **Работает!** | `mt6768-mt6358` + 4× `aw883xx` (I2C3 `0x34..0x37`, chip `0x2066`), расширенный `tb330fu_spmstub.ko` (+2 модемные заглушки), `mtk-btcvsd.ko` до `mt6768-mt6358.ko`, ALSA `DL1 → I2S1` + PipeWire `hw:0,0` |
+| **Звук (4× AW883xx) + Микрофон (MT6358)** | **Работает!** | `mt6768-mt6358` + 4× `aw883xx` (I2C3 `0x34..0x37`, chip `0x2066`), расширенный `tb330fu_spmstub.ko` (+2 модемные заглушки), `mtk-btcvsd.ko` до `mt6768-mt6358.ko`, ALSA `DL1 → I2S1` (`hw:0,0`) + микрофон `AIN0 → UL1` (`hw:0,4`), PipeWire Sink + Source |
 | **Камера / Сон** | Не реализовано | Унаследовано от `tb330fu-ubuntu`. |
 
 ---
