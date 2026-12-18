@@ -115,3 +115,4 @@ docker run --rm --privileged --platform linux/amd64 \
 
 - Основано на [`Barley-Project/tb330fu-ubuntu`](https://github.com/Barley-Project/tb330fu-ubuntu) и [`NevedomaZverushka`](https://github.com/feliksyasnopolski/nevedoma-zverushka).
 - Лицензия: **GPL-3.0-or-later** (см. [`LICENSE`](LICENSE)).
+- Было сделано с помощью Gemini 4 Neon
