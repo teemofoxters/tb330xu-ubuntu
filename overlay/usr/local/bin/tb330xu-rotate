@@ -1,0 +1,42 @@
+#!/usr/bin/python3
+"""Cycle GNOME Wayland screen orientation (0 -> 1 -> 2 -> 3 -> 0) via Mutter DisplayConfig D-Bus."""
+import gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib
+
+BUS = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+PROXY = Gio.DBusProxy.new_sync(
+    BUS,
+    Gio.DBusProxyFlags.NONE,
+    None,
+    "org.gnome.Mutter.DisplayConfig",
+    "/org/gnome/Mutter/DisplayConfig",
+    "org.gnome.Mutter.DisplayConfig",
+    None,
+)
+
+state = PROXY.call_sync("GetCurrentState", None, Gio.DBusCallFlags.NONE, -1, None)
+serial, monitors, logical_monitors, _props = state.unpack()
+
+# Build connector -> current mode id map
+cur_modes = {}
+for mon in monitors:
+    (connector, _vendor, _product, _serial), modes, _mprops = mon
+    for mode in modes:
+        mode_id, _w, _h, _rate, _scale, _scales, mprops = mode
+        if mprops.get("is-current"):
+            cur_modes[connector] = mode_id
+            break
+
+new_logical = []
+for lm in logical_monitors:
+    x, y, scale, transform, primary, lm_mons, _lprops = lm
+    new_transform = (transform + 1) % 4
+    mon_specs = []
+    for connector, _vendor, _product, _mserial in lm_mons:
+        if connector in cur_modes:
+            mon_specs.append((connector, cur_modes[connector], {}))
+    new_logical.append((x, y, scale, new_transform, primary, mon_specs))
+
+args = GLib.Variant("(uua(iiduba(ssa{sv}))a{sv})", (serial, 1, new_logical, {}))
+PROXY.call_sync("ApplyMonitorsConfig", args, Gio.DBusCallFlags.NONE, -1, None)

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Rotate Screen
+Name[ru]=Повернуть экран
+Comment=Rotate display 90 degrees
+Exec=/usr/local/bin/tb330xu-rotate
+Icon=object-rotate-right-symbolic
+Terminal=false
+Categories=Utility;System;

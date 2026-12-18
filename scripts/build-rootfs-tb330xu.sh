@@ -106,9 +106,9 @@ chroot "$R" /usr/sbin/usermod -aG render,video "$TB_USER"
 sed -i 's/himax-touchscreen/NVTCapacitiveTouchScreen/' "$R/usr/local/sbin/tb330fu-touchd"
 sed -i 's/himax-touchscreen/NVTCapacitiveTouchScreen/' "$R/etc/udev/rules.d/90-tb330fu-touch.rules"
 
-# 3. Lenovo Tab Pen stylus fix + PipeWire 4-speaker ALSA sink + screen-off powersave
+# 3. Lenovo Tab Pen stylus fix + PipeWire 4-speaker ALSA sink + screen-off powersave + Rotate Screen
 cp -a "$PORT_DIR/overlay/." "$R/"
-chmod 0755 "$R/usr/local/sbin/tb330xu-stylus-fix" "$R/usr/local/sbin/tb330xu-powersave"
+chmod 0755 "$R/usr/local/sbin/tb330xu-stylus-fix" "$R/usr/local/sbin/tb330xu-powersave" "$R/usr/local/bin/tb330xu-rotate"
 systemctl --root="$R" enable tb330xu-stylus-fix.service tb330xu-powersave.service
 
 # 4. Enable 4x AW883xx audio bring-up & PipeWire/ALSA packages
@@ -116,6 +116,8 @@ chroot "$R" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get update
 chroot "$R" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     alsa-utils pipewire pipewire-pulse wireplumber pipewire-alsa
 chroot "$R" apt-get clean
+sed -i 's|devices/1100f000\.i2c|devices/1100f000.i2c/driver|g' "$R/usr/libexec/tb330fu-audio.sh"
+sed -i 's/ins "\$M\/tb330fu_spmstub.ko"/sleep 3; ins "\$M\/tb330fu_spmstub.ko"/' "$R/usr/libexec/tb330fu-audio.sh"
 sed -i 's/^exit 0$//' "$R/usr/libexec/tb330fu-audio.sh"
 cat >> "$R/usr/libexec/tb330fu-audio.sh" <<'AEOF'
 
