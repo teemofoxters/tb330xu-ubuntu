@@ -118,6 +118,21 @@ docker run --rm --privileged --platform linux/amd64 \
 
 ---
 
+## Дополнительные фишки и советы (Troubleshooting)
+
+- **Кнопка «Повернуть экран» в доке GNOME:** [`overlay/usr/local/bin/tb330xu-rotate`](overlay/usr/local/bin/tb330xu-rotate) + [`tb330xu-rotate.desktop`](overlay/usr/share/applications/tb330xu-rotate.desktop) — поворачивает экран на 90° одним тапом через `org.gnome.Mutter.DisplayConfig` (т.к. аппаратный акселерометр завязан на закрытый SCP).
+- **Магазин приложений:** ставится нативный `sudo apt install -y gnome-software --no-install-recommends` (работает с `.deb`-репозиториями Ubuntu ARM64 без `snap`/`flatpak`).
+- **x86/x86-64 программы и игры (FEX-Emu + Wine):**
+  - Установка FEX-Emu (ARMv8.2-A, распакованный RootFS без `squashfs`):
+    `sudo add-apt-repository -y ppa:fex-emu/fex && sudo apt install -y fex-emu-armv8.2 fex-emu-binfmt32 fex-emu-binfmt64 && FEXRootFSFetcher -y -x --distro-name=ubuntu --distro-version=24.04`
+  - Нативный Linux-клиент Steam не работает на стоковом GKI-ядре (`CONFIG_SYSVIPC=n`), но **Windows Steam работает через классический 32+64-битный Wine 10.0** (`wine-10.0-amd64.tar.xz` от Kron4ek, **не** экспериментальный `wow64`) под `FEXBash` с флагами `-no-cef-sandbox -cef-disable-gpu`.
+- **Если после внезапного ребута пропали батарея / звук / Wi-Fi:** сработали 2-минутные защитные маркеры (`*-started`). Сброс одной командой:
+  ```bash
+  sudo rm -f /var/lib/tb330fu/*-started && sudo reboot
+  ```
+
+---
+
 ## Лицензия и благодарности
 
 - Основано на [`Barley-Project/tb330fu-ubuntu`](https://github.com/Barley-Project/tb330fu-ubuntu) и [`NevedomaZverushka`](https://github.com/feliksyasnopolski/nevedoma-zverushka).
