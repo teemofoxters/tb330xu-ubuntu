@@ -1,0 +1,34 @@
+#!/usr/bin/python3
+"""Set physical resolution (81 units/mm -> 148x237mm) on lenovo-stylus via EVIOCSABS
+so libinput accepts the Novatek NT36523N stylus as a tablet device, and enable pen
+reporting via /proc/support_pen.
+"""
+import fcntl
+import os
+import re
+import struct
+
+EVIOCGABS_BASE = (2 << 30) | (24 << 16) | (ord("E") << 8) | 0x40
+EVIOCSABS_BASE = (1 << 30) | (24 << 16) | (ord("E") << 8) | 0xC0
+RES_UNITS_PER_MM = 81  # 12000/148mm & 19200/236mm (11.0" 16:10 panel, stylus-resol-double)
+
+if os.path.exists("/proc/support_pen"):
+    try:
+        with open("/proc/support_pen", "w") as f:
+            f.write("1\n")
+    except OSError:
+        pass
+
+for block in open("/proc/bus/input/devices").read().split("\n\n"):
+    if 'Name="lenovo-stylus"' in block:
+        m = re.search(r"Handlers=.*?(event\d+)", block)
+        if m:
+            dev = "/dev/input/" + m.group(1)
+            with open(dev, "rb+", buffering=0) as fd:
+                for code in (0, 1):  # ABS_X, ABS_Y
+                    buf = bytearray(24)
+                    fcntl.ioctl(fd, EVIOCGABS_BASE + code, buf)
+                    v = list(struct.unpack("<6i", buf))
+                    v[5] = RES_UNITS_PER_MM
+                    fcntl.ioctl(fd, EVIOCSABS_BASE + code, struct.pack("<6i", *v))
+            break

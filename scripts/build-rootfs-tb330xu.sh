@@ -1,0 +1,109 @@
+#!/bin/bash
+# Build complete Ubuntu 24.04 arm64 GNOME rootfs for Lenovo Tab M11 LTE (TB330XU).
+# Run inside the tb330xu-builder Docker container (--privileged).
+#
+# Includes all TB330XU live bring-up fixes:
+#   - Extracts vendor firmware (vendor.img) and all vendor/system kernel modules
+#     from vendor_dlkm.img, system_dlkm.img, and vendor_boot-debug.img (vr00)
+#   - Compiles remaining 4 out-of-tree modules (shot, peek, spmstub, ppmtemp)
+#   - Adds ubuntu user to the 'render' group (fixes /dev/dri/renderD128 access for Mali-G52 Panfrost!)
+#   - Enables Novatek NT36523N touchscreen (NVTCapacitiveTouchScreen) in tb330fu-touchd & udev
+#   - Installs tb330xu-stylus-fix.service + 91-lenovo-stylus.rules for Lenovo Tab Pen
+#   - Switches GNOME session locale from zh_CN.UTF-8 to en_US.UTF-8
+#   - Packs both raw ext4 and Android sparse image (rootfs_tb330xu.simg) for fastboot
+set -euo pipefail
+
+export TB_WORK="${TB_WORK:-/work/build_work}"
+export TB_ROOTFS_WORK="${TB_ROOTFS_WORK:-/tmp/tb330xu-rootfs}"
+export TB_FIRMWARE="${TB_FIRMWARE:-/work/stock_xu}"
+export TB_DIST="${TB_DIST:-/work/dist_xu}"
+export TB_ROOT_LABEL="${TB_ROOT_LABEL:-TB330XU_UBUNTU}"
+export TB_ROOT_UUID="${TB_ROOT_UUID:-7292ba20-d80a-45be-8002-000000000024}"
+export TB_USER="${TB_USER:-ubuntu}"
+export TB_PASSWORD="${TB_PASSWORD:-ubuntu}"
+export TB_TZ="${TB_TZ:-UTC}"
+
+PORT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cd /work/tb330fu-ubuntu
+
+VEXT="$TB_WORK/vendor_extract"
+rm -rf "$VEXT"
+mkdir -p "$VEXT/vendor" "$VEXT/vendor_dlkm" "$VEXT/system_dlkm" "$VEXT/vr00" "$TB_DIST/modules"
+
+extract_img() {
+    local img="$1" out="$2" raw="$VEXT/$(basename "$img").raw"
+    echo "== Extracting $img -> $out =="
+    if xxd -p -l 4 "$img" | grep -qi "3aff26ed"; then
+        simg2img "$img" "$raw"
+    else
+        cp "$img" "$raw"
+    fi
+    local ftype
+    ftype=$(file -b "$raw")
+    if echo "$ftype" | grep -qi "EROFS"; then
+        fsck.erofs --extract="$out" --overwrite "$raw"
+    elif echo "$ftype" | grep -qi "ext[234]"; then
+        debugfs -R "rdump / $out" "$raw" >/dev/null
+    else
+        echo "ERROR: unsupported image format for $img: $ftype" >&2
+        exit 1
+    fi
+    rm -f "$raw"
+}
+
+extract_img "$TB_FIRMWARE/vendor_dlkm.img" "$VEXT/vendor_dlkm"
+extract_img "$TB_FIRMWARE/system_dlkm.img" "$VEXT/system_dlkm"
+extract_img "$TB_FIRMWARE/vendor.img" "$VEXT/vendor"
+
+# Also unpack vendor_ramdisk00 from vendor_boot-debug.img for keys/cpufreq/pmic modules
+python3 third_party/mkbootimg/unpack_bootimg.py \
+    --boot_img "$TB_FIRMWARE/vendor_boot-debug.img" --out "$VEXT/vb_unpack" >/dev/null
+(cd "$VEXT/vr00" && lz4 -dc "$VEXT/vb_unpack/vendor_ramdisk00" 2>/dev/null | cpio -idm --quiet 2>/dev/null)
+
+# Merge all .ko sources into a unified lookup directory for collect-vendor-files.sh
+ALL_KO="$VEXT/all_modules"
+mkdir -p "$ALL_KO"
+find "$VEXT/vr00" "$VEXT/system_dlkm" "$VEXT/vendor_dlkm" -name "*.ko" -exec cp -n {} "$ALL_KO/" \;
+
+DLKM_MODS=$(find "$VEXT/vendor_dlkm" -type d -name "modules" | head -1)
+FW_DIR="$VEXT/vendor/firmware"
+
+# Build remaining 4 out-of-tree modules
+export TB_VENDOR_MODULES="$DLKM_MODS"
+scripts/build-modules.sh shot peek spmstub ppmtemp
+cp "$TB_WORK/modules/"*.ko "$TB_WORK/modules/SHA256SUMS" "$TB_DIST/modules/"
+
+# Fix upstream set -u bug on optional 4th argument in collect-vendor-files.sh
+sed -i 's/\$4/\${4:-}/g' rootfs/collect-vendor-files.sh
+rootfs/collect-vendor-files.sh "$FW_DIR" "$ALL_KO"
+
+# Build Ubuntu 24.04 rootfs tree
+rm -rf "$TB_ROOTFS_WORK/tree"
+rootfs/build-rootfs.sh
+
+R="$TB_ROOTFS_WORK/tree"
+
+# Apply TB330XU live-verified fixes
+echo "LANG=en_US.UTF-8" > "$R/etc/default/locale"
+echo "tb330xu" > "$R/etc/hostname"
+sed -i 's/LANG=zh_CN.UTF-8/LANG=en_US.UTF-8/' "$R/etc/systemd/system/tb330fu-gnome.service"
+
+# 1. CRITICAL GPU fix: add ubuntu to 'render' group so Wayland/GNOME can open /dev/dri/renderD128 (Mali-G52 Panfrost)
+chroot "$R" /usr/sbin/usermod -aG render,video "$TB_USER"
+
+# 2. Novatek NT36523N touchscreen support alongside Himax
+sed -i 's/himax-touchscreen/NVTCapacitiveTouchScreen/' "$R/usr/local/sbin/tb330fu-touchd"
+sed -i 's/himax-touchscreen/NVTCapacitiveTouchScreen/' "$R/etc/udev/rules.d/90-tb330fu-touch.rules"
+
+# 3. Lenovo Tab Pen stylus fix (EVIOCSABS resolution=81 + /proc/support_pen + udev calibration)
+cp -a "$PORT_DIR/overlay/." "$R/"
+chmod 0755 "$R/usr/local/sbin/tb330xu-stylus-fix"
+systemctl --root="$R" enable tb330xu-stylus-fix.service
+
+# Pack ext4 + Android sparse image for fastboot
+rootfs/make-image.sh
+mv "$TB_DIST/rootfs.ext4" "$TB_DIST/rootfs_tb330xu.ext4"
+mv "$TB_DIST/rootfs.ext4.sha256" "$TB_DIST/rootfs_tb330xu.ext4.sha256"
+img2simg "$TB_DIST/rootfs_tb330xu.ext4" "$TB_DIST/rootfs_tb330xu.simg"
+(cd "$TB_DIST" && sha256sum rootfs_tb330xu.simg > rootfs_tb330xu.simg.sha256)
+echo "ALL DONE: $TB_DIST/rootfs_tb330xu.ext4 & $TB_DIST/rootfs_tb330xu.simg"

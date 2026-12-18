@@ -1,0 +1,77 @@
+--- /Users/teemofoxters/.gemini/antigravity/scratch/tb330xu-ubuntu/unpacked/xu/base.dts	2026-12-18 11:13:31
++++ /Users/teemofoxters/.gemini/antigravity/scratch/tb330xu-ubuntu/dist_xu/dtb_tb330xu_adapted.dts	2026-12-18 11:16:25
+@@ -2059,6 +2059,7 @@
+ 				};
+ 
+ 				mt_pmic_vdram2_ldo_reg: ldo_vdram2 {
++					regulator-always-on;
+ 					regulator-name = "vdram2";
+ 					regulator-min-microvolt = <0x927c0>;
+ 					regulator-max-microvolt = <0x1b7740>;
+@@ -2552,6 +2553,7 @@
+ 	};
+ 
+ 	modem_temp_share@10018000 {
++		status = "disabled";
+ 		compatible = "mediatek,modem_temp_share";
+ 		reg = <0x00 0x10018000 0x00 0x1000>;
+ 	};
+@@ -2946,6 +2948,7 @@
+ 	};
+ 
+ 	ccifdriver: ccifdriver@10209000 {
++		status = "disabled";
+ 		compatible = "mediatek,ccci_ccif";
+ 		reg = <0x00 0x10209000 0x00 0x1000 0x00 0x1020a000 0x00 0x1000>;
+ 		mediatek,sram-size = <0x200>;
+@@ -2956,6 +2959,7 @@
+ 	};
+ 
+ 	cldmadriver: cldmadriver@10014000 {
++		status = "disabled";
+ 		compatible = "mediatek,ccci_cldma";
+ 		reg = <0x00 0x10014000 0x00 0x1000 0x00 0x1021b000 0x00 0x1000>;
+ 		interrupts = <0x00 0xb4 0x04 0x00>;
+@@ -2998,6 +3002,7 @@
+ 	};
+ 
+ 	ccci_scp: ccci-scp {
++		status = "disabled";
+ 		compatible = "mediatek,ccci_md_scp";
+ 		reg = <0x00 0x1023c000 0x00 0x1000 0x00 0x1023d000 0x00 0x1000>;
+ 		clocks = <0x07 0x51 0x07 0x52>;
+@@ -4282,8 +4287,6 @@
+ 		vmmc-supply = <0x63>;
+ 		non-removable;
+ 		supports-cqe;
+-		dvfsrc-vcore-supply = <0x0e>;
+-		req-vcore = <0xaae60>;
+ 		cap-mmc-hw-reset;
+ 		dump-gpio-start = <0x7a>;
+ 		dump-gpio-end = <0x85>;
+@@ -4296,7 +4299,7 @@
+ 		interrupts = <0x00 0x65 0x04 0x00>;
+ 		clocks = <0x08 0x3d 0x07 0x1d 0x07 0x4d>;
+ 		clock-names = "source", "hclk", "source_cg";
+-		status = "okay";
++		status = "disabled";
+ 		host-index = <0x01>;
+ 		pinctrl-names = "default", "state_uhs", "pull_down";
+ 		pinctrl-0 = <0x64>;
+@@ -4318,8 +4321,6 @@
+ 		vqmmc-supply = <0x68>;
+ 		no-mmc;
+ 		no-sdio;
+-		dvfsrc-vcore-supply = <0x0e>;
+-		req-vcore = <0xaae60>;
+ 		dump-gpio-start = <0xa1>;
+ 		dump-gpio-end = <0xab>;
+ 		phandle = <0x12e>;
+@@ -5595,6 +5596,7 @@
+ 	};
+ 
+ 	radio_md_cfg: radio_md_cfg {
++		status = "disabled";
+ 		compatible = "mediatek,radio_md_cfg";
+ 		phandle = <0x14c>;
+ 	};

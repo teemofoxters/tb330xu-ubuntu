@@ -1,0 +1,17 @@
+# Never commit proprietary Lenovo firmware, binary images, or build caches
+stock_xu/
+stock_fu/
+dist_xu/
+build_work/
+unpacked/
+tb330fu-ubuntu/
+*.img
+*.ext4
+*.simg
+*.ko
+*.bin
+*.dtb
+*.tar
+*.tar.gz
+*.zip
+.DS_Store

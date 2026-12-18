@@ -1,0 +1,11 @@
+[Unit]
+Description=Configure lenovo-stylus physical resolution and pen mode for libinput
+After=tb330fu-devd.service
+Before=tb330fu-gnome.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/tb330xu-stylus-fix
+
+[Install]
+WantedBy=graphical.target
