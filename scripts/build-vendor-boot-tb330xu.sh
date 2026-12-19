@@ -19,6 +19,7 @@ BUSYBOX=${TB_BUSYBOX:-$TB_WORK/busybox/busybox}
 STAGE1=${TB_STAGE1:-$HERE/stage1.sh}
 CC=${CC:-aarch64-linux-gnu-gcc}
 OUT=${TB_OUT_VENDOR_BOOT:-$PORT_DIR/../dist_xu/vendor_boot_tb330xu_ubuntu.img}
+TB_ROOT_LABEL=${TB330XU_ROOT_LABEL:-TB330XU_UBUNTU}
 W=${TB_STAGE:-$TB_WORK/stage-xu}
 OWN_MODULES="tb330fu_ovl tb330fu_con tb330fu_fb simpledrm tb330fu_blklog tb330fu_harvest tb330fu_intpol"
 

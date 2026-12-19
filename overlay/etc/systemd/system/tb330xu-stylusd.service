@@ -1,0 +1,13 @@
+[Unit]
+Description=TB330XU uinput stylus proxy with landscape/portrait transform
+After=local-fs.target
+Before=tb330fu-gnome.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/tb330xu-stylusd
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=TB330XU LTE Modem (MT6768 CCCI + SPM + DVFSRC + safe overlayfs NVRAM)
+After=local-fs.target tb330fu-conn.service tb330fu-cpufreq.service tb330fu-otg.service
+Wants=tb330fu-conn.service tb330fu-cpufreq.service tb330fu-otg.service
+Before=tb330fu-audio.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tb330xu-modem.sh
+
+[Install]
+WantedBy=multi-user.target

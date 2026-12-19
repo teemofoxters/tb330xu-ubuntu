@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""
+TB330XU Stylus proxy with dynamic landscape/portrait coordinate transform.
+Grabs raw SPI lenovo-stylus and re-emits it via uinput with exact coordinates
+matching /run/tb330xu-orient ("landscape" default, or "portrait").
+"""
+import fcntl, glob, os, struct, sys, time
+
+EV_SYN, EV_KEY, EV_ABS = 0x00, 0x01, 0x03
+BTN_TOOL_PEN, BTN_TOUCH, BTN_STYLUS, BTN_STYLUS2 = 0x140, 0x14a, 0x14b, 0x14c
+ABS_X, ABS_Y, ABS_PRESSURE, ABS_TILT_X, ABS_TILT_Y = 0x00, 0x01, 0x18, 0x1a, 0x1b
+INPUT_PROP_DIRECT = 0x01
+BUS_I2C = 0x18
+
+EVIOCGRAB      = 0x40044590
+UI_SET_EVBIT   = 0x40045564
+UI_SET_KEYBIT  = 0x40045565
+UI_SET_ABSBIT  = 0x40045567
+UI_SET_PROPBIT = 0x4004556e
+UI_DEV_SETUP   = 0x405c5503
+UI_ABS_SETUP   = 0x401c5504
+UI_DEV_CREATE  = 0x5501
+UI_DEV_DESTROY = 0x5502
+
+MAX_RAW_X = 12000
+MAX_RAW_Y = 19200
+OUT_MAX   = 19200
+ORIENT_FILE = "/run/tb330xu-orient"
+
+def find_stylus():
+    for p in sorted(glob.glob("/sys/class/input/event*/device/name")):
+        try:
+            if open(p).read().strip() == "lenovo-stylus":
+                return f"/dev/input/{p.split('/')[4]}"
+        except OSError:
+            pass
+    return None
+
+def get_orient():
+    try:
+        return open(ORIENT_FILE).read().strip()
+    except OSError:
+        return "landscape"
+
+def main():
+    try:
+        open("/proc/support_pen", "w").write("1\n")
+    except OSError:
+        pass
+
+    src_path = None
+    for _ in range(40):
+        src_path = find_stylus()
+        if src_path:
+            break
+        time.sleep(0.5)
+    if not src_path:
+        sys.exit("lenovo-stylus not found")
+
+    src = os.open(src_path, os.O_RDONLY)
+    fcntl.ioctl(src, EVIOCGRAB, 1)
+
+    ui = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+    for ev in (EV_SYN, EV_KEY, EV_ABS):
+        fcntl.ioctl(ui, UI_SET_EVBIT, ev)
+    for k in (BTN_TOOL_PEN, BTN_TOUCH, BTN_STYLUS, BTN_STYLUS2):
+        fcntl.ioctl(ui, UI_SET_KEYBIT, k)
+    for a in (ABS_X, ABS_Y, ABS_PRESSURE, ABS_TILT_X, ABS_TILT_Y):
+        fcntl.ioctl(ui, UI_SET_ABSBIT, a)
+    fcntl.ioctl(ui, UI_SET_PROPBIT, INPUT_PROP_DIRECT)
+
+    abs_cfg = [
+        (ABS_X,        0, OUT_MAX, 0, 0, 81),
+        (ABS_Y,        0, OUT_MAX, 0, 0, 81),
+        (ABS_PRESSURE, 0,    4095, 0, 0,  0),
+        (ABS_TILT_X, -90,      90, 0, 0,  1),
+        (ABS_TILT_Y, -90,      90, 0, 0,  1),
+    ]
+    for code, mn, mx, fuzz, flat, res in abs_cfg:
+        buf = struct.pack("<HHiiiiii", code, 0, 0, mn, mx, fuzz, flat, res)
+        fcntl.ioctl(ui, UI_ABS_SETUP, buf)
+
+    name = b"TB330XU Stylus".ljust(80, b"\x00")
+    setup = struct.pack("<HHHH80sI", BUS_I2C, 0x17ef, 0x6071, 0x0001, name, 0)
+    fcntl.ioctl(ui, UI_DEV_SETUP, setup)
+    fcntl.ioctl(ui, UI_DEV_CREATE)
+
+    raw_x, raw_y = 0, 0
+    have_xy = False
+    orient = get_orient()
+    last_check = time.monotonic()
+
+    try:
+        while True:
+            data = os.read(src, 24 * 64)
+            if not data:
+                break
+            now = time.monotonic()
+            if now - last_check > 0.5:
+                orient = get_orient()
+                last_check = now
+            out = bytearray()
+            for off in range(0, len(data), 24):
+                sec, usec, etype, code, val = struct.unpack_from("<qqHHi", data, off)
+                if etype == EV_ABS and code == ABS_X:
+                    raw_x = max(0, min(MAX_RAW_X, val))
+                    have_xy = True
+                    continue
+                elif etype == EV_ABS and code == ABS_Y:
+                    raw_y = max(0, min(MAX_RAW_Y, val))
+                    have_xy = True
+                    continue
+                elif etype == EV_SYN and code == 0 and have_xy:
+                    if orient == "portrait":
+                        ux = (raw_x * OUT_MAX) // MAX_RAW_X
+                        uy = raw_y
+                    elif orient == "landscape_flip":
+                        ux = MAX_RAW_Y - raw_y
+                        uy = (raw_x * OUT_MAX) // MAX_RAW_X
+                    elif orient == "portrait_flip":
+                        ux = ((MAX_RAW_X - raw_x) * OUT_MAX) // MAX_RAW_X
+                        uy = MAX_RAW_Y - raw_y
+                    else:
+                        ux = raw_y
+                        uy = ((MAX_RAW_X - raw_x) * OUT_MAX) // MAX_RAW_X
+                    out += struct.pack("<qqHHi", sec, usec, EV_ABS, ABS_X, ux)
+                    out += struct.pack("<qqHHi", sec, usec, EV_ABS, ABS_Y, uy)
+                    have_xy = False
+                out += struct.pack("<qqHHi", sec, usec, etype, code, val)
+            if out:
+                os.write(ui, bytes(out))
+    finally:
+        fcntl.ioctl(ui, UI_DEV_DESTROY)
+        os.close(ui)
+        os.close(src)
+
+if __name__ == "__main__":
+    main()

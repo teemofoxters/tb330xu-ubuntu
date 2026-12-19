@@ -47,10 +47,11 @@ fdtput "$fdt" /pwrap@1000d000/mt6358-pmic/mt6358regulator/ldo_vdram2 regulator-a
 
 # 3. Keep mmc@11240000 (microSD card slot) enabled (dvfsrc-vcore-supply already removed above)
 
-# 4. Disable LTE modem IPC / CCCI nodes so modem does not interfere with bring-up
-for m in /ccifdriver@10209000 /cldmadriver@10014000 /ccci-scp /radio_md_cfg /modem_temp_share@10018000; do
-    fdtput -t s "$fdt" "$m" status disabled
-done
+# 4. Keep LTE modem IPC / CCCI nodes enabled (/ccifdriver, /cldmadriver, /radio_md_cfg, /modem_temp_share);
+#    remove dvfsrc-vcore-supply from /mddriver so fw_devlink does not defer its probe;
+#    only disable /ccci-scp since SCP firmware is not loaded.
+fdtput -d "$fdt" /mddriver dvfsrc-vcore-supply
+fdtput -t s "$fdt" /ccci-scp status disabled
 
 # Re-wrap into Android DT table preserving stock header & entry metadata
 python3 -I - "$fdt" "$in" "$out" <<'PY'
