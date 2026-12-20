@@ -67,8 +67,31 @@ WaylandEnable=true
 AutomaticLoginEnable=true
 AutomaticLogin=ubuntu
 EOF
+cat > /usr/local/bin/tb330-lock-on-boot <<'EOF'
+#!/bin/sh
+i=0
+while [ $i -lt 75 ]; do
+    if dbus-send --session --print-reply --dest=org.gnome.ScreenSaver /org/gnome/ScreenSaver org.gnome.ScreenSaver.Lock >/dev/null 2>&1; then
+        exit 0
+    fi
+    sleep 0.2
+    i=$((i + 1))
+done
+EOF
+chmod +x /usr/local/bin/tb330-lock-on-boot
+cat > /etc/xdg/autostart/tb330-lock-on-boot.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Lock Screen on Boot
+Exec=/usr/local/bin/tb330-lock-on-boot
+OnlyShowIn=GNOME;
+X-GNOME-Autostart-Phase=Application
+EOF
 
-echo "=== 5. Flathub + GKI bwrap wrapper ==="
+echo "=== 5. Fast charging / USB-PD (MediaTek charging framework) ==="
+curl -fsSL "$RAW/scripts/tb330-fix-charging.sh" | bash || true
+
+echo "=== 6. Flathub + GKI bwrap wrapper ==="
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 [ -f /usr/bin/bwrap.real ] || mv /usr/bin/bwrap /usr/bin/bwrap.real
 chmod 4755 /usr/bin/bwrap.real
