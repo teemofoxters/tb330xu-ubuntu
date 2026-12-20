@@ -30,6 +30,8 @@ curl -fsSL "$RAW/overlay/etc/udev/rules.d/91-lenovo-stylus.rules" -o /etc/udev/r
 udevadm control --reload-rules
 
 echo "=== 3. Quad AW883xx speakers + MT6358 mic routing ==="
+rm -f /var/lib/tb330fu/audio-started
+sed -i 's/if \[ -f "\$MARK" \]; then/if false; then/' /usr/libexec/tb330fu-audio.sh 2>/dev/null || true
 if [ -f /usr/libexec/tb330fu-audio.sh ] && ! grep -q "aw_dev_0_switch" /usr/libexec/tb330fu-audio.sh; then
     sed -i 's/^exit 0$//' /usr/libexec/tb330fu-audio.sh
     cat >> /usr/libexec/tb330fu-audio.sh <<'EOF'

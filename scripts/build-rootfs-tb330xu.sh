@@ -139,6 +139,7 @@ chroot "$R" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-
     alsa-utils pipewire pipewire-pulse wireplumber pipewire-alsa
 chroot "$R" apt-get clean
 sed -i 's|devices/1100f000\.i2c|devices/1100f000.i2c/driver|g' "$R/usr/libexec/tb330fu-audio.sh"
+sed -i 's/if \[ -f "\$MARK" \]; then/if false; then/' "$R/usr/libexec/tb330fu-audio.sh"
 sed -i 's/ins "\$M\/tb330fu_spmstub.ko"/sleep 3; ins "\$M\/tb330fu_spmstub.ko"/' "$R/usr/libexec/tb330fu-audio.sh"
 sed -i 's/^exit 0$//' "$R/usr/libexec/tb330fu-audio.sh"
 cat >> "$R/usr/libexec/tb330fu-audio.sh" <<'AEOF'
