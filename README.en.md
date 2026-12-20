@@ -8,13 +8,13 @@ Open-source **Ubuntu 24.04 LTS (GNOME Wayland)** port — **fully compatible and
 
 Runs on the stock Android 15 (ZUI 17) GKI kernel `6.6.30-android15-8-gda510ce0fdcf-4k`. Includes a 1-command post-install patch script [`scripts/tb330fu-postinstall.sh`](scripts/tb330fu-postinstall.sh) for **TB330FU** (Himax+Novatek dual touch, 1:1 stylus, quad AW883xx speakers + mic, `gdm3` lock screen, Flathub/AppImage).
 
-> **No proprietary Lenovo firmware images or vendor `.ko` binaries are stored in this repository.** Everything is built reproducibly from the official TB330XU ZUI 17 (Android 15) stock firmware and open-source code.
+> **No proprietary Lenovo firmware images or vendor `.ko` binaries are stored in this repository.** Everything is built reproducibly from the official `TB330XU` / `TB330FU` ZUI 17 (Android 15) stock firmware and open-source code.
 
 ![Lenovo Powered by Linux Boot Logo](assets/logo_powered_by_linux_preview.png)
 
 ---
 
-## Hardware Status (Verified on Real `TB330XU`)
+## Hardware Status (Verified on Real `TB330XU` & `TB330FU`)
 
 | Component | Status | Details |
 |---|---|---|
@@ -22,9 +22,9 @@ Runs on the stock Android 15 (ZUI 17) GKI kernel `6.6.30-android15-8-gda510ce0fd
 | **Display (90 Hz + Backlight)** | Working | `simpledrm` + `tb330fu_ovl`, `DISP_PWM0` brightness control |
 | **GPU (Mali-G52 r1)** | Working | Hardware-accelerated **Panfrost** (OpenGL 3.1 / GLES 3.1, Mesa 25.2.8), `render` group |
 | **CPU DVFS + Screen-off Power Save** | Working | A55 500–1800 MHz, A75 850–2000 MHz; `tb330xu-powersave` caps CPU to `500/850 MHz` when `bl_power=4` |
-| **Touchscreen** | Working | **Novatek NT36523N** (`nvt_36523n.ko`) + `tb330fu-touchd` + GNOME OSK |
+| **Touchscreen** | Working | **Novatek NT36523N** (`nvt_36523n.ko`) & **Himax HX83102J** (`himax-touchscreen`) + `tb330fu-touchd` + GNOME OSK |
 | **Stylus (Lenovo Tab Pen)** | Working | `tb330xu-stylusd` (`uinput` proxy + `/proc/support_pen`), accurate 1:1 mapping in landscape & portrait |
-| **4G LTE Modem / SIM** | Working | Full MT6768 CCCI stack + real `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`, `/dev/ttyC0`, `ccmni0..20`. Safe read-only `overlayfs` for `nvdata`/`protect1`/`protect2` |
+| **4G LTE Modem / SIM (`TB330XU`)** | Working | Full MT6768 CCCI stack + real `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`, `/dev/ttyC0`, `ccmni0..20`. Safe read-only `overlayfs` for `nvdata`/`protect1`/`protect2` |
 | **Wi-Fi + Bluetooth** | Working | MediaTek CONNSYS MT6768 (17 kernel modules + 26 firmware files) |
 | **Audio (Quad Speakers) + Mic** | Working | 4× Awinic `AW883xx` (I2C3 `0x34..0x37`, chip `0x2066`) + `mtk-btcvsd.ko` + MT6358 `AIN0` mic (`hw:0,4`), PipeWire Sink & Source over real SPM + CCCI |
 | **microSD Slot** | Working | `mmc@11240000` enabled in DTB (`dvfsrc-vcore-supply` removed), auto-mounts `/dev/mmcblk1p1` |

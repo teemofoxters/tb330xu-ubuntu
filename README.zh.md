@@ -8,13 +8,13 @@
 
 基于官方 Android 15 (ZUI 17) GKI 内核 `6.6.30-android15-8-gda510ce0fdcf-4k`，并为 **TB330FU** 提供一键补丁脚本 [`scripts/tb330fu-postinstall.sh`](scripts/tb330fu-postinstall.sh)（Himax+Novatek 双触控支持、1:1 手写笔、四扬声器 + 麦克风、`gdm3` 原生锁屏、Flathub/AppImage）。
 
-> **本仓库不包含任何 Lenovo 专有固件镜像或厂商二进制 `.ko` 模块。** 所有文件均可从官方 TB330XU ZUI 17（Android 15）固件与开源代码可复现构建。
+> **本仓库不包含任何 Lenovo 专有固件镜像或厂商二进制 `.ko` 模块。** 所有文件均可从官方 `TB330XU` / `TB330FU` ZUI 17（Android 15）固件与开源代码可复现构建。
 
 ![Lenovo Powered by Linux Boot Logo](assets/logo_powered_by_linux_preview.png)
 
 ---
 
-## 硬件支持状态（真机 `TB330XU` 实测）
+## 硬件支持状态（真机 `TB330XU` 与 `TB330FU` 实测）
 
 | 硬件模块 | 状态 | 实现细节 |
 |---|---|---|
@@ -22,9 +22,9 @@
 | **屏幕（90 Hz + 亮度调节）** | 正常 | `simpledrm` + `tb330fu_ovl`，`DISP_PWM0` 背光控制 |
 | **GPU（Mali-G52 r1）** | 正常 | **Panfrost** 硬件加速（OpenGL 3.1 / GLES 3.1，Mesa 25.2.8），`render` 用户组 |
 | **CPU 调频 + 息屏省电** | 正常 | A55 500–1800 MHz，A75 850–2000 MHz；`tb330xu-powersave` 在息屏（`bl_power=4`）时自动降频至 `500/850 MHz` |
-| **触控屏** | 正常 | **Novatek NT36523N**（`nvt_36523n.ko`）+ `tb330fu-touchd` + GNOME 屏幕键盘 |
+| **触控屏** | 正常 | **Novatek NT36523N**（`nvt_36523n.ko`）与 **Himax HX83102J**（`himax-touchscreen`）+ `tb330fu-touchd` + GNOME 屏幕键盘 |
 | **手写笔（Lenovo Tab Pen）** | 正常 | `tb330xu-stylusd`（`uinput` 代理 + `/proc/support_pen`），横竖屏均精准 1:1 映射 |
-| **4G LTE 基带 / SIM 卡** | 正常 | 完整 MT6768 CCCI 栈 + 真实 `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`，`/dev/ttyC0`，`ccmni0..20`。`nvdata`/`protect1`/`protect2` 采用只读 `overlayfs` 保护 |
+| **4G LTE 基带 / SIM 卡 (`TB330XU`)** | 正常 | 完整 MT6768 CCCI 栈 + 真实 `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`，`/dev/ttyC0`，`ccmni0..20`。`nvdata`/`protect1`/`protect2` 采用只读 `overlayfs` 保护 |
 | **Wi-Fi + 蓝牙** | 正常 | MediaTek CONNSYS MT6768（17 个内核模块 + 26 个固件文件） |
 | **四扬声器 + 麦克风** | 正常 | 4× Awinic `AW883xx`（I2C3 `0x34..0x37`，芯片 `0x2066`）+ `mtk-btcvsd.ko` + MT6358 `AIN0` 麦克风（`hw:0,4`），基于真实 SPM + CCCI |
 | **microSD 卡槽** | 正常 | 在 DTB 中启用 `mmc@11240000`（移除 `dvfsrc-vcore-supply`），自动挂载 `/dev/mmcblk1p1` |

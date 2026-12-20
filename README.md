@@ -8,13 +8,13 @@
 
 Работает на базе официального ядра Android 15 (ZUI 17) GKI `6.6.30-android15-8-gda510ce0fdcf-4k`. Для **TB330FU** предусмотрен готовый пост-инсталл скрипт патчей [`scripts/tb330fu-postinstall.sh`](scripts/tb330fu-postinstall.sh) (двойной тач Himax+Novatek, стилус 1:1, звук 4× AW883xx + микрофон, экран блокировки `gdm3`, Flathub/AppImage).
 
-> **Никакие проприетарные файлы Lenovo, образы прошивок и бинарные `.ko` модули в репозитории не хранятся.** Всё собирается воспроизводимо из официальной стоковой прошивки TB330XU (ZUI 17 / Android 15) и открытых исходников.
+> **Никакие проприетарные файлы Lenovo, образы прошивок и бинарные `.ko` модули в репозитории не хранятся.** Всё собирается воспроизводимо из официальной стоковой прошивки `TB330XU` / `TB330FU` (ZUI 17 / Android 15) и открытых исходников.
 
 ![Lenovo Powered by Linux Boot Logo](assets/logo_powered_by_linux_preview.png)
 
 ---
 
-## Статус оборудования (проверено на реальном `TB330XU`)
+## Статус оборудования (проверено на реальных `TB330XU` и `TB330FU`)
 
 | Компонент | Статус | Детали реализации |
 |---|---|---|
@@ -22,9 +22,9 @@
 | **Дисплей (90 Гц + яркость)** | Работает | `simpledrm` + `tb330fu_ovl`, ШИМ-подсветка `DISP_PWM0` |
 | **GPU (Mali-G52 r1)** | Работает | Аппаратное ускорение **Panfrost** (OpenGL 3.1 / GLES 3.1, Mesa 25.2.8), группа `render` |
 | **CPU DVFS + Псевдо-сон** | Работает | A55 500–1800 МГц, A75 850–2000 МГц; демон `tb330xu-powersave` при выключении экрана (`bl_power=4`) сбрасывает CPU до `500/850 МГц` |
-| **Тачскрин** | Работает | **Novatek NT36523N** (`nvt_36523n.ko`) + `tb330fu-touchd` + экранная клавиатура GNOME |
+| **Тачскрин** | Работает | **Novatek NT36523N** (`nvt_36523n.ko`) и **Himax HX83102J** (`himax-touchscreen`) + `tb330fu-touchd` + экранная клавиатура GNOME |
 | **Стилус (Lenovo Tab Pen)** | Работает | `tb330xu-stylusd` (`uinput` прокси + `/proc/support_pen`), точное 1:1 попадание в горизонте и вертикали |
-| **4G LTE-модем / SIM** | Работает | Полный стек MT6768 CCCI + реальный `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`, `/dev/ttyC0`, `ccmni0..20`. Безопасный read-only `overlayfs` для `nvdata`/`protect1`/`protect2` |
+| **4G LTE-модем / SIM (`TB330XU`)** | Работает | Полный стек MT6768 CCCI + реальный `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`, `/dev/ttyC0`, `ccmni0..20`. Безопасный read-only `overlayfs` для `nvdata`/`protect1`/`protect2` |
 | **Wi-Fi + Bluetooth** | Работает | MediaTek CONNSYS MT6768 (17 модулей + 26 firmware-файлов) |
 | **Звук (4× динамика) + Микрофон** | Работает | 4× Awinic `AW883xx` (I2C3 `0x34..0x37`, chip `0x2066`) + `mtk-btcvsd.ko` + микрофон MT6358 `AIN0` (`hw:0,4`), PipeWire Sink + Source поверх реального SPM + CCCI |
 | **microSD слот** | Работает | `mmc@11240000` включён в DTB (удалён `dvfsrc-vcore-supply`), авто-монтирование `/dev/mmcblk1p1` |

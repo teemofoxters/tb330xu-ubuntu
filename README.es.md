@@ -8,13 +8,13 @@ Port de código abierto de **Ubuntu 24.04 LTS (GNOME Wayland)** — **totalmente
 
 Basado en el kernel GKI oficial de Android 15 (ZUI 17) `6.6.30-android15-8-gda510ce0fdcf-4k`. Incluye el script de parches post-instalación [`scripts/tb330fu-postinstall.sh`](scripts/tb330fu-postinstall.sh) para **TB330FU** (pantalla táctil dual Himax+Novatek, lápiz 1:1, 4 altavoces AW883xx + micrófono, pantalla de bloqueo `gdm3`, Flathub/AppImage).
 
-> **Este repositorio no almacena archivos propietarios de Lenovo, imágenes de firmware ni módulos `.ko` binarios.** Todo se compila de forma reproducible a partir del firmware oficial TB330XU (ZUI 17 / Android 15) y código abierto.
+> **Este repositorio no almacena archivos propietarios de Lenovo, imágenes de firmware ni módulos `.ko` binarios.** Todo se compila de forma reproducible a partir del firmware oficial `TB330XU` / `TB330FU` (ZUI 17 / Android 15) y código abierto.
 
 ![Lenovo Powered by Linux Boot Logo](assets/logo_powered_by_linux_preview.png)
 
 ---
 
-## Estado del hardware (verificado en un `TB330XU` real)
+## Estado del hardware (verificado en `TB330XU` y `TB330FU` reales)
 
 | Componente | Estado | Detalles |
 |---|---|---|
@@ -22,9 +22,9 @@ Basado en el kernel GKI oficial de Android 15 (ZUI 17) `6.6.30-android15-8-gda51
 | **Pantalla (90 Hz + brillo)** | Funciona | `simpledrm` + `tb330fu_ovl`, control de brillo `DISP_PWM0` |
 | **GPU (Mali-G52 r1)** | Funciona | Aceleración por hardware **Panfrost** (OpenGL 3.1 / GLES 3.1, Mesa 25.2.8), grupo `render` |
 | **CPU DVFS + Ahorro de energía** | Funciona | A55 500–1800 MHz, A75 850–2000 MHz; `tb330xu-powersave` limita la CPU a `500/850 MHz` al apagar pantalla (`bl_power=4`) |
-| **Pantalla táctil** | Funciona | **Novatek NT36523N** (`nvt_36523n.ko`) + `tb330fu-touchd` + teclado en pantalla GNOME |
+| **Pantalla táctil** | Funciona | **Novatek NT36523N** (`nvt_36523n.ko`) y **Himax HX83102J** (`himax-touchscreen`) + `tb330fu-touchd` + teclado en pantalla GNOME |
 | **Lápiz (Lenovo Tab Pen)** | Funciona | `tb330xu-stylusd` (proxy `uinput` + `/proc/support_pen`), mapeo exacto 1:1 en horizontal y vertical |
-| **Módem 4G LTE / SIM** | Funciona | Pila completa MT6768 CCCI + `MTK_INTERNAL_SPM.ko` real + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`, `/dev/ttyC0`, `ccmni0..20`. `overlayfs` en solo lectura para `nvdata`/`protect1`/`protect2` |
+| **Módem 4G LTE / SIM (`TB330XU`)** | Funciona | Pila completa MT6768 CCCI + `MTK_INTERNAL_SPM.ko` real + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`, `/dev/ttyC0`, `ccmni0..20`. `overlayfs` en solo lectura para `nvdata`/`protect1`/`protect2` |
 | **Wi-Fi + Bluetooth** | Funciona | MediaTek CONNSYS MT6768 (17 módulos de kernel + 26 archivos de firmware) |
 | **Audio (4 altavoces) + Micrófono** | Funciona | 4× Awinic `AW883xx` (I2C3 `0x34..0x37`, chip `0x2066`) + `mtk-btcvsd.ko` + micrófono MT6358 `AIN0` (`hw:0,4`), PipeWire sobre SPM + CCCI reales |
 | **Ranura microSD** | Funciona | `mmc@11240000` habilitado en DTB (`dvfsrc-vcore-supply` eliminado), montaje automático `/dev/mmcblk1p1` |
