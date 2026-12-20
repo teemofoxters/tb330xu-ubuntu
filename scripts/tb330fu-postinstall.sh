@@ -18,8 +18,20 @@ SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="himax-touchscreen", ENV{ID_S
 SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="NVTCapacitiveTouchScreen", ENV{ID_SEAT}="seat-tb330fu-raw", ENV{ID_INPUT_MOUSE}="", ENV{ID_INPUT_KEY}="", ENV{ID_INPUT_KEYBOARD}=""
 EOF
 if [ -f /usr/local/sbin/tb330fu-touchd ]; then
-    sed -i 's/== "himax-touchscreen"/in ("himax-touchscreen", "NVTCapacitiveTouchScreen")/g' /usr/local/sbin/tb330fu-touchd
-    sed -i 's/== "NVTCapacitiveTouchScreen"/in ("himax-touchscreen", "NVTCapacitiveTouchScreen")/g' /usr/local/sbin/tb330fu-touchd
+    python3 - <<'PY'
+p = "/usr/local/sbin/tb330fu-touchd"
+s = open(p).read()
+want = 'if \'Name="himax-touchscreen"\' in block or \'Name="NVTCapacitiveTouchScreen"\' in block:'
+for old in (
+    'if \'Name="himax-touchscreen"\' in block:',
+    'if \'Name="NVTCapacitiveTouchScreen"\' in block:',
+):
+    s = s.replace(old, want)
+open(p, "w").write(s)
+PY
+fi
+if [ -f /etc/systemd/system/tb330fu-touchd.service ]; then
+    sed -i '/^PartOf=/d' /etc/systemd/system/tb330fu-touchd.service
 fi
 
 echo "=== 2. Lenovo Tab Pen 1:1 stylus proxy (tb330xu-stylusd) ==="
@@ -120,7 +132,9 @@ chmod 4755 /usr/bin/bwrap.real
 curl -fsSL "$RAW/scripts/bwrap-gki-wrapper.py" -o /usr/bin/bwrap
 chmod 755 /usr/bin/bwrap
 
+udevadm control --reload-rules && udevadm trigger --subsystem-match=input
 systemctl daemon-reload
 systemctl disable tb330fu-gnome.service 2>/dev/null || true
-systemctl enable gdm3.service tb330xu-stylusd.service tb330fu-audio.service
+systemctl enable gdm3.service tb330fu-touchd.service tb330xu-stylusd.service tb330fu-audio.service
+systemctl restart tb330fu-touchd.service 2>/dev/null || true
 echo "DONE! Rebooting is recommended (sudo reboot)."
