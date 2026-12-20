@@ -43,11 +43,13 @@ git clone https://github.com/teemofoxters/tb330xu-ubuntu.git
 cd tb330xu-ubuntu
 git clone https://github.com/Barley-Project/tb330fu-ubuntu.git
 
-# 2. 通过 HTTP Range 提取官方 TB330XU ZUI 17.0.102 所需分区（约 300 MiB）
-python3 scripts/fetch-stock-xu.py stock_xu
+# 2. 通过 HTTP Range 提取所需官方分区（约 300 MiB）
+python3 scripts/fetch-stock-xu.py stock_xu   # TB330XU (LTE)
+python3 scripts/fetch-stock-fu.py stock_fu   # TB330FU (Wi-Fi)
 
-# 3. 构建工具链、BusyBox、内核模块及 vendor_boot_tb330xu_ubuntu.img (64 MiB)
-bash scripts/run-docker-build.sh
+# 3. 构建工具链、BusyBox、内核模块及 vendor_boot (64 MiB)
+bash scripts/run-docker-build.sh             # TB330XU (LTE) -> dist_xu/vendor_boot_tb330xu_ubuntu.img
+TARGET=fu bash scripts/run-docker-build.sh   # TB330FU (Wi-Fi) -> dist_fu/vendor_boot_tb330fu_ubuntu.img
 
 # 4. 构建完整 rootfs_tb330xu.ext4 + rootfs_tb330xu.simg (Ubuntu 24.04 GNOME)
 docker run --rm --privileged --platform linux/amd64 \

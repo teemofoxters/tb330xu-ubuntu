@@ -43,11 +43,13 @@ git clone https://github.com/teemofoxters/tb330xu-ubuntu.git
 cd tb330xu-ubuntu
 git clone https://github.com/Barley-Project/tb330fu-ubuntu.git
 
-# 2. Descargar las particiones necesarias de TB330XU ZUI 17.0.102 (~300 MiB por HTTP Range)
-python3 scripts/fetch-stock-xu.py stock_xu
+# 2. Descargar las particiones oficiales necesarias (~300 MiB por HTTP Range)
+python3 scripts/fetch-stock-xu.py stock_xu   # para TB330XU (LTE)
+python3 scripts/fetch-stock-fu.py stock_fu   # para TB330FU (Wi-Fi)
 
-# 3. Compilar toolchain, BusyBox, módulos de kernel y vendor_boot_tb330xu_ubuntu.img (64 MiB)
-bash scripts/run-docker-build.sh
+# 3. Compilar toolchain, BusyBox, módulos de kernel y vendor_boot (64 MiB)
+bash scripts/run-docker-build.sh             # TB330XU (LTE) -> dist_xu/vendor_boot_tb330xu_ubuntu.img
+TARGET=fu bash scripts/run-docker-build.sh   # TB330FU (Wi-Fi) -> dist_fu/vendor_boot_tb330fu_ubuntu.img
 
 # 4. Construir rootfs_tb330xu.ext4 + rootfs_tb330xu.simg (Ubuntu 24.04 GNOME)
 docker run --rm --privileged --platform linux/amd64 \
