@@ -102,9 +102,10 @@ sed -i 's/LANG=zh_CN.UTF-8/LANG=en_US.UTF-8/' "$R/etc/systemd/system/tb330fu-gno
 # 1. CRITICAL GPU fix: add ubuntu to 'render' group so Wayland/GNOME can open /dev/dri/renderD128 (Mali-G52 Panfrost)
 chroot "$R" /usr/sbin/usermod -aG render,video "$TB_USER"
 
-# 2. Novatek NT36523N touchscreen support alongside Himax
-sed -i 's/himax-touchscreen/NVTCapacitiveTouchScreen/' "$R/usr/local/sbin/tb330fu-touchd"
-sed -i 's/himax-touchscreen/NVTCapacitiveTouchScreen/' "$R/etc/udev/rules.d/90-tb330fu-touch.rules"
+# 2. Support BOTH Himax HX83102J (himax-touchscreen) and Novatek NT36523N (NVTCapacitiveTouchScreen)
+sed -i 's/== "himax-touchscreen"/in ("himax-touchscreen", "NVTCapacitiveTouchScreen")/g' "$R/usr/local/sbin/tb330fu-touchd"
+sed -i "s/== 'himax-touchscreen'/in ('himax-touchscreen', 'NVTCapacitiveTouchScreen')/g" "$R/usr/local/sbin/tb330fu-touchd"
+echo 'SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="NVTCapacitiveTouchScreen", ENV{ID_SEAT}="seat-tb330fu-raw", ENV{ID_INPUT_MOUSE}="", ENV{ID_INPUT_KEY}="", ENV{ID_INPUT_KEYBOARD}=""' >> "$R/etc/udev/rules.d/90-tb330fu-touch.rules"
 
 # 3. Lenovo Tab Pen stylus fix + PipeWire 4-speaker ALSA sink + screen-off powersave + Rotate Screen
 cp -a "$PORT_DIR/overlay/." "$R/"
