@@ -145,3 +145,7 @@ sudo rm -f /var/lib/tb330fu/*-started && sudo reboot
 - Основано на [`Barley-Project/tb330fu-ubuntu`](https://github.com/Barley-Project/tb330fu-ubuntu) и [`NevedomaZverushka`](https://github.com/feliksyasnopolski/nevedoma-zverushka).
 - Лицензия: **GPL-3.0-or-later** (см. [`LICENSE`](LICENSE)).
 - Сделано с помощью Gemini 4 Neon.
+
+---
+
+### ✨ [TeOS Mod Pack тут](https://github.com/teemofoxters/TeOS-TB330XU-TB330FU)
