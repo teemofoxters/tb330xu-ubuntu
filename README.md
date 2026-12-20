@@ -1,10 +1,12 @@
 [Русский](README.md) | [English](README.en.md) | [中文](README.zh.md) | [Español](README.es.md)
 
-# Ubuntu 24.04 (GNOME Wayland) для Lenovo Tab M11 LTE (`TB330XU`)
+# Ubuntu 24.04 LTS (GNOME Wayland) для Lenovo Tab M11 LTE (`TB330XU`)
 
-Полный открытый порт Ubuntu 24.04 LTS (GNOME Wayland) на планшет **Lenovo Tab M11 LTE (`TB330XU`, MediaTek Helio G88 / MT6768 / MT8786)** на базе Android 15 (ZUI 17) GKI-ядра `6.6.30-android15-8-gda510ce0fdcf-4k`.
+Полный открытый порт **Ubuntu 24.04 LTS (GNOME Wayland)** на планшет **Lenovo Tab M11 LTE (`TB330XU`, MediaTek Helio G88 / MT6768 / MT8786)** на базе официального ядра Android 15 (ZUI 17) GKI `6.6.30-android15-8-gda510ce0fdcf-4k`.
 
-Основан на [Barley-Project/tb330fu-ubuntu](https://github.com/Barley-Project/tb330fu-ubuntu) (Wi-Fi версия `TB330FU`) и полностью адаптирован под **LTE-версию `TB330XU`** (ROW LK + ROW DTBO) с работающим **LTE-модемом (SIM), 4 динамиками, микрофоном, стилусом Lenovo Tab Pen, Panfrost GPU, microSD, кастомным бутлого `Powered by Linux`** и консолью загрузки `Linux on Tab M11`.
+Основан на [`Barley-Project/tb330fu-ubuntu`](https://github.com/Barley-Project/tb330fu-ubuntu) (Wi-Fi `TB330FU`) и полностью адаптирован под **LTE-версию `TB330XU`** (ROW LK + ROW DTBO) — проверено на реальном планшете.
+
+> **Никакие проприетарные файлы Lenovo, образы прошивок и бинарные `.ko` модули в репозитории не хранятся.** Всё собирается воспроизводимо из официальной стоковой прошивки TB330XU (ZUI 17 / Android 15) и открытых исходников.
 
 ![Lenovo Powered by Linux Boot Logo](assets/logo_powered_by_linux_preview.png)
 
@@ -14,76 +16,127 @@
 
 | Компонент | Статус | Детали реализации |
 |---|---|---|
+| **Загрузка с eMMC (ROW LK + ROW DTBO)** | Работает | Ядро `6.6.30-android15-8-gda510ce0fdcf-4k`, свой `vendor_boot` (DTB-патч, `INTPOL_APPLY=0`, `LABEL=TB330XU_UBUNTU`) |
 | **Дисплей (90 Гц + яркость)** | Работает | `simpledrm` + `tb330fu_ovl`, ШИМ-подсветка `DISP_PWM0` |
 | **GPU (Mali-G52 r1)** | Работает | Аппаратное ускорение **Panfrost** (OpenGL 3.1 / GLES 3.1, Mesa 25.2.8), группа `render` |
-| **CPU DVFS** | Работает | A55 500–1800 МГц, A75 850–2000 МГц + энергосбережение при выключенном экране (`500/850 МГц`) |
+| **CPU DVFS + Псевдо-сон** | Работает | A55 500–1800 МГц, A75 850–2000 МГц; демон `tb330xu-powersave` при выключении экрана (`bl_power=4`) сбрасывает CPU до `500/850 МГц` |
 | **Тачскрин** | Работает | **Novatek NT36523N** (`nvt_36523n.ko`) + `tb330fu-touchd` + экранная клавиатура GNOME |
 | **Стилус (Lenovo Tab Pen)** | Работает | `tb330xu-stylusd` (`uinput` прокси + `/proc/support_pen`), точное 1:1 попадание в горизонте и вертикали |
-| **LTE / SIM (4G модем)** | Работает | Полный стек MT6768 CCCI + реальный `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd` / `ccci_mdinit` → `md1:4 READY`, `/dev/ttyC0`, `ccmni0..20`. Безопасный read-only `overlayfs` для `nvdata`/`protect1`/`protect2` |
+| **4G LTE-модем / SIM** | Работает | Полный стек MT6768 CCCI + реальный `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`, `/dev/ttyC0`, `ccmni0..20`. Безопасный read-only `overlayfs` для `nvdata`/`protect1`/`protect2` |
 | **Wi-Fi + Bluetooth** | Работает | MediaTek CONNSYS MT6768 (17 модулей + 26 firmware-файлов) |
-| **Звук (4× динамика)** | Работает | 4× Awinic `AW883xx` (I2C3 `0x34..0x37`, chip `0x2066`) + `mtk-btcvsd.ko` + PipeWire (`hw:0,0`), работает поверх реального SPM + CCCI |
-| **Микрофон** | Работает | MT6358 `AIN0` (`DCC`) → `UL1 Capture_1` (`hw:0,4`), PipeWire Source |
-| **microSD слот** | Работает | `mmc@11240000` включён в DTB (удалён `dvfsrc-vcore-supply`), авто-монтирование |
-| **Бутлого + консоль** | Работает | Кастомный `logo.bin` (**Lenovo · Powered by Linux**) + баннер консоли **`Linux on Tab M11`** |
-| **Кнопка поворота экрана** | Работает | Иконка в доке GNOME (`tb330xu-rotate` через `org.gnome.Mutter.DisplayConfig`) |
-| **x86-64 / Windows игры** | Работает | FEX-Emu (ARMv8.2) + классический dual-arch Wine 10.0 (`amd64` + `i386`) |
-| **Камера / Глубокий сон** | Не реализовано | Унаследовано от `tb330fu-ubuntu` (вместо S3 используется экранный power-save) |
+| **Звук (4× динамика) + Микрофон** | Работает | 4× Awinic `AW883xx` (I2C3 `0x34..0x37`, chip `0x2066`) + `mtk-btcvsd.ko` + микрофон MT6358 `AIN0` (`hw:0,4`), PipeWire Sink + Source поверх реального SPM + CCCI |
+| **microSD слот** | Работает | `mmc@11240000` включён в DTB (удалён `dvfsrc-vcore-supply`), авто-монтирование `/dev/mmcblk1p1` |
+| **Бутлого + Консоль загрузки** | Работает | Кастомный `logo.bin` (**Lenovo · Powered by Linux**) + баннер **`Linux on Tab M11`** |
+| **Экран блокировки GNOME 46** | Работает | `gdm3` (`WaylandEnable=true`, `AutomaticLoginEnable=true`, `gdm` в `render,video`) — родной локскрин с экранной клавиатурой без `CONFIG_VT` |
+| **Flathub / Flatpak + AppImage** | Работает | Обёртка [`scripts/bwrap-gki-wrapper.py`](scripts/bwrap-gki-wrapper.py) для GKI + `gnome-software-plugin-flatpak` + `libfuse2t64` |
+| **x86-64 / Windows игры и Steam** | Работает | FEX-Emu (ARMv8.2) + Wine 10.0 (`amd64`+`i386`) + userspace SysV IPC шим [`scripts/sysvipc_shim.c`](scripts/sysvipc_shim.c) |
+| **Кнопка поворота экрана** | Работает | 1 тап в доке GNOME (`tb330xu-rotate` через `org.gnome.Mutter.DisplayConfig`) |
+| **Камера / Глубокий S3-сон** | Не реализовано | Требуется закрытый Android Camera HAL3 (работают внешние USB-вебкамеры по OTG) |
 
 ---
 
-## Что содержится в репозитории
-
-Репозиторий содержит **только открытые исходники, патчи, скрипты сборки и сервисы** (никаких проприетарных бинарников Lenovo/MediaTek):
-
-- `scripts/fetch-stock-xu.py` — скачивание нужных разделов из официальной прошивки TB330XU (ZUI 17) через HTTP Range
-- `scripts/make-dtb-tb330xu.sh` — патчинг DTB под TB330XU (включены microSD и 4 узла модема, убран `dvfsrc-vcore-supply` у eMMC/SD/`/mddriver`)
-- `scripts/build-vendor-boot-tb330xu.sh` — сборка `vendor_boot_tb330xu_ubuntu.img` (ROW LK, `INTPOL_APPLY=0`, `LABEL=TB330XU_UBUNTU`, консоль `Linux on Tab M11`)
-- `scripts/build-rootfs-tb330xu.sh` — сборка Ubuntu 24.04 GNOME rootfs
-- `scripts/make-logo-linux.py` — генератор кастомного `logo.bin` (`Powered by Android` → **`Powered by Linux`**) из стокового `logo.bin`
-- `kernel-modules/mdstub/` — `tb330xu_mdstub.ko` (6 заглушек для `ccci_md_all.ko`)
-- `kernel-modules/spmdeps/` — `tb330xu_spmdeps.ko` (7 debug/idle-заглушек для `MTK_INTERNAL_SPM.ko`)
-- `overlay/` — systemd-сервисы и скрипты для планшета (`tb330xu-modem.service`, `tb330xu-modem-setup.py`, `tb330xu-stylusd`, правила udev, аудио)
-
----
-
-## Как работает LTE-модем на Ubuntu (MT6768)
-
-1. В разделе `misc` не должно быть зависшего флага `boot-fastboot` (иначе загрузчик LK стартует в Recovery-режиме и пропускает загрузку `md1img_a`).
-2. В DTB узлы `/ccifdriver@10209000`, `/cldmadriver@10014000`, `/radio_md_cfg`, `/modem_temp_share@10018000` включены, а у `/mddriver` удалён `dvfsrc-vcore-supply`.
-3. `tb330xu-modem.service` загружает цепочку:
-   `tb330xu_mdstub` → `ccci_util_lib` → `mt6577_auxadc` → `ccci_auxadc` → `rps_perf` → `ccmni` → `ccci_md_all` → `ccci_ccif` → `ccci_cldma` → `clkbuf` → `tb330xu_spmdeps` → `mtk_dramc` → `MTK_INTERNAL_SPM` → `dvfsrc-opp-mt6768` → `mtk-dvfsrc` → `mtk-dvfsrc-start`.
-4. `tb330xu-modem-setup.py` монтирует оригинальные Android `system_a` и `vendor_a` из `super` **только на чтение (`ro`)**, а разделы `nvdata`, `protect1`, `protect2`, `nvcfg` — через безопасный **`overlayfs` (`ro,noload` + `tmpfs` в RAM)**, чтобы на eMMC не записывалось ни байта.
-5. Запускаются `ccci_rpcd 0` и пропатченный в RAM `/run/ccci_mdinit 0` (обход ожидания Android-проперти `check_nvram_ready`). Модем выходит в **`md1:4` (`READY`)** за ~300 мс и открывает AT-порт `/dev/ttyC0` + сетевые интерфейсы `ccmni0..20`.
-
----
-
-## Кастомное бутлого (`Powered by Linux`)
-
-Генерация из стокового `logo.bin` (требуется `pip install pillow`):
+## Сборка из исходников (macOS / Linux с Docker)
 
 ```bash
-python3 scripts/make-logo-linux.py stock_xu/logo.bin dist_xu/logo_tb330xu_linux.bin --preview preview.png
+# 1. Клонировать этот репозиторий и донор tb330fu-ubuntu рядом
+git clone https://github.com/teemofoxters/tb330xu-ubuntu.git
+cd tb330xu-ubuntu
+git clone https://github.com/Barley-Project/tb330fu-ubuntu.git
+
+# 2. Скачать нужные стоковые образы TB330XU ZUI 17.0.102 (~300 MiB по HTTP Range)
+python3 scripts/fetch-stock-xu.py stock_xu
+
+# 3. Собрать тулчейн, BusyBox, модули ядра и vendor_boot_tb330xu_ubuntu.img (64 MiB)
+bash scripts/run-docker-build.sh
+
+# 4. Собрать полный rootfs_tb330xu.ext4 + rootfs_tb330xu.simg (Ubuntu 24.04 GNOME)
+docker run --rm --privileged --platform linux/amd64 \
+    -v "$PWD:/work" tb330xu-builder bash /work/scripts/build-rootfs-tb330xu.sh
 ```
 
-Прошивка прямо из Ubuntu на планшете (с автоматическим бэкапом стокового лого):
+---
 
+## Пошаговая установка и безопасная прошивка
+
+> **НИКОГДА не прошивайте и не стирайте разделы:**
+> `md1img_a`, `md1img_b`, `nvram`, `nvdata`, `nvcfg`, `protect1`, `protect2`, `proinfo`, `persist`, `seccfg`, `preloader`, `lk_a`, `lk_b`, `dtbo_a`, `dtbo_b`.
+> В них хранятся IMEI, RF-калибровки модема и загрузчик.
+>
+> **Требования:** разблокированный загрузчик (Bootloader Unlocked) и установленная стоковая база **ZUI 17 (Android 15)** на планшете.
+
+### 1. Бэкап активного слота (`a` или `b`) через [`mtkclient`](https://github.com/bkerler/mtkclient)
+Выключите планшет, зажмите **Vol+ + Vol-**, подключите USB (BROM) и сделайте read-only бэкап:
 ```bash
+sudo python3 mtk.py r boot_a,vendor_boot_a,dtbo_a,vbmeta_a \
+    backup_boot_a.img,backup_vendor_boot_a.img,backup_dtbo_a.img,backup_vbmeta_a.img
+```
+
+### 2. Прошивка образов Ubuntu
+Через `fastboot` (или `vendor_boot_a` через `mtkclient` в BROM):
+```bash
+fastboot --disable-verity --disable-verification flash vbmeta_a stock_xu/vbmeta.img
+fastboot flash boot_a dist_xu/boot_tb330xu.img
+fastboot flash vendor_boot_a dist_xu/vendor_boot_tb330xu_ubuntu.img
+fastboot flash userdata dist_xu/rootfs_tb330xu.simg
+fastboot reboot
+```
+*(Если `fastboot` недоступен, можно прошить `vendor_boot_a` в BROM через `sudo python3 mtk.py w vendor_boot_a dist_xu/vendor_boot_tb330xu_ubuntu.img && sudo python3 mtk.py reset`.)*
+
+### 3. Первый вход и доступ по USB
+- Логин / пароль: **`ubuntu` / `ubuntu`**
+- USB-консоль (CDC-ACM): `screen /dev/cu.usbmodem* 115200` (macOS) или `screen /dev/ttyACM0 115200` (Linux)
+- USB-сеть (NCM): хост `192.168.7.1`, планшет `192.168.7.2`
+
+---
+
+## Дополнительные модули и настройки
+
+### 1. LTE-модем / SIM (`md1:4 READY`)
+- Убедитесь, что в разделе `misc` не залип флаг `boot-fastboot` (иначе LK грузится в Recovery-режиме и не загружает `md1img_a`):
+  ```bash
+  sudo dd if=/dev/block/by-name/misc of=~/misc_backup.bin bs=4096 count=1
+  sudo dd if=/dev/zero of=/dev/block/by-name/misc bs=32 count=1 conv=notrunc && sync && sudo reboot
+  ```
+- Соберите `kernel-modules/mdstub/tb330xu_mdstub.ko` (6 заглушек для `ccci_md_all.ko`) и `kernel-modules/spmdeps/tb330xu_spmdeps.ko` (7 заглушек для `MTK_INTERNAL_SPM.ko`), скопируйте модули CCCI/SPM/DVFSRC в `/usr/lib/tb330fu/modem/` и включите `overlay/etc/systemd/system/tb330xu-modem.service`.
+- `tb330xu-modem-setup.py` монтирует `system_a`/`vendor_a` из `super` **только на чтение (`ro`)**, а `nvdata`/`protect1`/`protect2`/`nvcfg` — через **`overlayfs` (`ro,noload` + `tmpfs`)**, поэтому eMMC NVRAM никогда не модифицируется.
+
+### 2. Кастомное бутлого (`Powered by Linux`)
+```bash
+# Генерация на ПК из стокового logo.bin (pip install pillow)
+python3 scripts/make-logo-linux.py stock_xu/logo.bin dist_xu/logo_tb330xu_linux.bin --preview preview.png
+
+# Прошивка прямо из Ubuntu на планшете (с бэкапом стокового лого)
 P=$(ls /dev/block/by-name/logo /dev/block/by-name/logo_a 2>/dev/null | head -n 1)
 sudo dd if="$P" of=/home/ubuntu/logo_stock_backup.bin bs=1M count=8
 sudo dd if=logo_tb330xu_linux.bin of="$P" bs=1M conv=fsync && sync && sudo reboot
 ```
 
+### 3. Flathub / Flatpak + AppImage (обход ограничений GKI)
+```bash
+sudo apt install -y flatpak gnome-software-plugin-flatpak xdg-desktop-portal-gnome libfuse2t64
+sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+sudo mv /usr/bin/bwrap /usr/bin/bwrap.real && sudo chmod 4755 /usr/bin/bwrap.real
+sudo cp scripts/bwrap-gki-wrapper.py /usr/bin/bwrap && sudo chmod 755 /usr/bin/bwrap
+```
+
+### 4. Экран блокировки GNOME 46 (`gdm3` без `CONFIG_VT`)
+```bash
+sudo DEBIAN_FRONTEND=noninteractive apt install -y gdm3
+sudo usermod -aG render,video gdm
+printf '[daemon]\nWaylandEnable=true\nAutomaticLoginEnable=true\nAutomaticLogin=ubuntu\n' | sudo tee /etc/gdm3/custom.conf
+sudo systemctl disable tb330fu-gnome.service && sudo systemctl enable gdm3.service && sudo reboot
+```
+
+### 5. Troubleshooting (если после жёсткого ребута пропали звук / Wi-Fi / батарея)
+Сработали 2-минутные защитные маркеры (`*-started`). Сброс одной командой:
+```bash
+sudo rm -f /var/lib/tb330fu/*-started && sudo reboot
+```
+
 ---
 
-## Важное предупреждение по безопасности
+## Лицензия и благодарности
 
-> **НИКОГДА не прошивайте и не стирайте разделы:**
-> `md1img_a`, `md1img_b`, `nvram`, `nvdata`, `nvcfg`, `protect1`, `protect2`, `proinfo`, `persist`, `seccfg`, `preloader`, `lk_a`, `lk_b`, `dtbo_a`, `dtbo_b`.
-> В них хранятся IMEI, RF-калибровки модема и ключи устройства.
-
----
-
-## Благодарности
-
-- [Barley-Project/tb330fu-ubuntu](https://github.com/Barley-Project/tb330fu-ubuntu) — оригинальный порт для Wi-Fi версии TB330FU.
-- Сообществу [mtkclient](https://github.com/bkerler/mtkclient) и Panfrost/Mesa.
+- Основано на [`Barley-Project/tb330fu-ubuntu`](https://github.com/Barley-Project/tb330fu-ubuntu) и [`NevedomaZverushka`](https://github.com/feliksyasnopolski/nevedoma-zverushka).
+- Лицензия: **GPL-3.0-or-later** (см. [`LICENSE`](LICENSE)).
+- Сделано с помощью Gemini 4 Neon.

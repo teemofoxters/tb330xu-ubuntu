@@ -1,89 +1,142 @@
 [Русский](README.md) | [English](README.en.md) | [中文](README.zh.md) | [Español](README.es.md)
 
-# Lenovo Tab M11 LTE (`TB330XU`) 的 Ubuntu 24.04 (GNOME Wayland) 移植项目
+# Lenovo Tab M11 LTE (`TB330XU`) 的 Ubuntu 24.04 LTS (GNOME Wayland) 移植项目
 
-面向 **Lenovo Tab M11 LTE (`TB330XU`, MediaTek Helio G88 / MT6768 / MT8786)** 的开源 Ubuntu 24.04 LTS (GNOME Wayland) 移植版，基于官方 Android 15 (ZUI 17) GKI 内核 `6.6.30-android15-8-gda510ce0fdcf-4k`。
+面向 **Lenovo Tab M11 LTE (`TB330XU`, MediaTek Helio G88 / MT6768 / MT8786)** 的开源 **Ubuntu 24.04 LTS (GNOME Wayland)** 移植版，基于官方 Android 15 (ZUI 17) GKI 内核 `6.6.30-android15-8-gda510ce0fdcf-4k`。
 
-本项目基于 [Barley-Project/tb330fu-ubuntu](https://github.com/Barley-Project/tb330fu-ubuntu)（Wi-Fi 版 `TB330FU`）深度适配 **LTE 版 `TB330XU`**（ROW LK + ROW DTBO），已实现 **4G LTE 基带与 SIM 卡、四扬声器、内置麦克风、Lenovo Tab Pen 手写笔、Panfrost GPU 硬件加速、microSD 卡槽、自定义 `Powered by Linux` 开机画面** 以及 `Linux on Tab M11` 启动控制台。
+基于 [`Barley-Project/tb330fu-ubuntu`](https://github.com/Barley-Project/tb330fu-ubuntu)（Wi-Fi 版 `TB330FU`）深度适配 **LTE 版 `TB330XU`**（ROW LK + ROW DTBO），已在真机完整验证。
+
+> **本仓库不包含任何 Lenovo 专有固件镜像或厂商二进制 `.ko` 模块。** 所有文件均可从官方 TB330XU ZUI 17（Android 15）固件与开源代码可复现构建。
 
 ![Lenovo Powered by Linux Boot Logo](assets/logo_powered_by_linux_preview.png)
 
 ---
 
-## 硬件支持状态（已在真机 `TB330XU` 验证）
+## 硬件支持状态（真机 `TB330XU` 实测）
 
 | 硬件模块 | 状态 | 实现细节 |
 |---|---|---|
+| **eMMC 启动（ROW LK + ROW DTBO）** | 正常 | 内核 `6.6.30-android15-8-gda510ce0fdcf-4k`，自定义 `vendor_boot`（`INTPOL_APPLY=0`，`LABEL=TB330XU_UBUNTU`） |
 | **屏幕（90 Hz + 亮度调节）** | 正常 | `simpledrm` + `tb330fu_ovl`，`DISP_PWM0` 背光控制 |
-| **GPU（Mali-G52 r1）** | 正常 | **Panfrost** 硬件加速（OpenGL 3.1 / GLES 3.1，Mesa 25.2.8） |
-| **CPU 调频（DVFS）** | 正常 | A55 500–1800 MHz，A75 850–2000 MHz + 息屏降频省电（`500/850 MHz`） |
+| **GPU（Mali-G52 r1）** | 正常 | **Panfrost** 硬件加速（OpenGL 3.1 / GLES 3.1，Mesa 25.2.8），`render` 用户组 |
+| **CPU 调频 + 息屏省电** | 正常 | A55 500–1800 MHz，A75 850–2000 MHz；`tb330xu-powersave` 在息屏（`bl_power=4`）时自动降频至 `500/850 MHz` |
 | **触控屏** | 正常 | **Novatek NT36523N**（`nvt_36523n.ko`）+ `tb330fu-touchd` + GNOME 屏幕键盘 |
 | **手写笔（Lenovo Tab Pen）** | 正常 | `tb330xu-stylusd`（`uinput` 代理 + `/proc/support_pen`），横竖屏均精准 1:1 映射 |
-| **4G LTE 基带 / SIM 卡** | 正常 | 完整 MT6768 CCCI 驱动栈 + 真实 `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`，`/dev/ttyC0`，`ccmni0..20`。`nvdata`/`protect1`/`protect2` 采用只读 `overlayfs` 保护 |
+| **4G LTE 基带 / SIM 卡** | 正常 | 完整 MT6768 CCCI 栈 + 真实 `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`，`/dev/ttyC0`，`ccmni0..20`。`nvdata`/`protect1`/`protect2` 采用只读 `overlayfs` 保护 |
 | **Wi-Fi + 蓝牙** | 正常 | MediaTek CONNSYS MT6768（17 个内核模块 + 26 个固件文件） |
-| **音频（四扬声器）** | 正常 | 4× Awinic `AW883xx`（I2C3 `0x34..0x37`，芯片 `0x2066`）+ `mtk-btcvsd.ko` + PipeWire（`hw:0,0`），与真实 SPM/CCCI 共存 |
-| **麦克风** | 正常 | MT6358 `AIN0`（`DCC`）→ `UL1 Capture_1`（`hw:0,4`），PipeWire 输入源 |
-| **microSD 卡槽** | 正常 | 在 DTB 中启用 `mmc@11240000`（移除 `dvfsrc-vcore-supply`），支持自动挂载 |
+| **四扬声器 + 麦克风** | 正常 | 4× Awinic `AW883xx`（I2C3 `0x34..0x37`，芯片 `0x2066`）+ `mtk-btcvsd.ko` + MT6358 `AIN0` 麦克风（`hw:0,4`），基于真实 SPM + CCCI |
+| **microSD 卡槽** | 正常 | 在 DTB 中启用 `mmc@11240000`（移除 `dvfsrc-vcore-supply`），自动挂载 `/dev/mmcblk1p1` |
 | **开机画面与启动控制台** | 正常 | 自定义 `logo.bin`（**Lenovo · Powered by Linux**）+ **`Linux on Tab M11`** 控制台横幅 |
-| **一键旋转屏幕** | 正常 | GNOME Dock 旋转按钮（`tb330xu-rotate`，调用 `org.gnome.Mutter.DisplayConfig`） |
-| **x86-64 / Windows 应用** | 正常 | FEX-Emu (ARMv8.2) + 双架构 Wine 10.0（`amd64` + `i386`） |
-| **摄像头 / 深度休眠** | 未实现 | 继承自 `tb330fu-ubuntu`（当前使用息屏 CPU 限频替代 S3） |
+| **GNOME 46 锁屏界面** | 正常 | `gdm3`（`WaylandEnable=true`，`AutomaticLoginEnable=true`，`gdm` 加入 `render,video`）—— 无需 `CONFIG_VT` 的原生锁屏与触控键盘 |
+| **Flathub / Flatpak + AppImage** | 正常 | GKI 兼容包装器 [`scripts/bwrap-gki-wrapper.py`](scripts/bwrap-gki-wrapper.py) + `gnome-software-plugin-flatpak` + `libfuse2t64` |
+| **x86-64 / Windows 应用与 Steam** | 正常 | FEX-Emu (ARMv8.2) + Wine 10.0（`amd64`+`i386`）+ 用户态 SysV IPC 兼容层 [`scripts/sysvipc_shim.c`](scripts/sysvipc_shim.c) |
+| **一键旋转屏幕** | 正常 | GNOME Dock 旋转按钮（`tb330xu-rotate`） |
+| **摄像头 / S3 深度休眠** | 未实现 | 需闭源 Android Camera HAL3（支持外接 USB OTG 摄像头） |
 
 ---
 
-## 仓库内容
-
-本仓库**仅包含开源代码、构建脚本、补丁和 systemd 服务**（不包含任何 Lenovo/MediaTek 专有二进制文件）：
-
-- `scripts/fetch-stock-xu.py` — 通过 HTTP Range 从官方 TB330XU ZUI 17 固件中提取所需分区
-- `scripts/make-dtb-tb330xu.sh` — TB330XU 设备树补丁（启用 microSD 与 4 个基带 IPC 节点，移除 eMMC/SD/`/mddriver` 的 `dvfsrc-vcore-supply`）
-- `scripts/build-vendor-boot-tb330xu.sh` — 构建 `vendor_boot_tb330xu_ubuntu.img`（ROW LK，`INTPOL_APPLY=0`，`LABEL=TB330XU_UBUNTU`）
-- `scripts/build-rootfs-tb330xu.sh` — 构建 Ubuntu 24.04 GNOME 根文件系统
-- `scripts/make-logo-linux.py` — 基于官方 `logo.bin` 生成自定义 **`Powered by Linux`** 开机画面
-- `kernel-modules/mdstub/` — `tb330xu_mdstub.ko`（为 `ccci_md_all.ko` 提供 6 个空桩符号）
-- `kernel-modules/spmdeps/` — `tb330xu_spmdeps.ko`（为 `MTK_INTERNAL_SPM.ko` 提供 7 个调试/空闲空桩符号）
-- `overlay/` — systemd 服务、`tb330xu-modem-setup.py`、`tb330xu-stylusd`、udev 规则与音频配置
-
----
-
-## Ubuntu 下 LTE 基带启动原理
-
-1. 确保 `misc` 分区没有残留 `boot-fastboot` 标志（否则 LK 会进入 Recovery 模式并跳过加载 `md1img_a`）。
-2. DTB 保持 `/ccifdriver@10209000`、`/cldmadriver@10014000`、`/radio_md_cfg`、`/modem_temp_share@10018000` 启用，并移除 `/mddriver` 的 `dvfsrc-vcore-supply`。
-3. `tb330xu-modem.service` 按顺序加载模块：
-   `tb330xu_mdstub` → `ccci_util_lib` → `mt6577_auxadc` → `ccci_auxadc` → `rps_perf` → `ccmni` → `ccci_md_all` → `ccci_ccif` → `ccci_cldma` → `clkbuf` → `tb330xu_spmdeps` → `mtk_dramc` → `MTK_INTERNAL_SPM` → `dvfsrc-opp-mt6768` → `mtk-dvfsrc` → `mtk-dvfsrc-start`。
-4. `tb330xu-modem-setup.py` 以**只读方式**挂载 `super` 中未改动的 Android `system_a` 与 `vendor_a`，并通过 **只读 `overlayfs`（底层 `ro,noload` + 内存 `tmpfs` 上层）** 挂载 `nvdata`/`protect1`/`protect2`/`nvcfg`，保证绝不向 eMMC NVRAM 写入任何字节。
-5. 启动 `ccci_rpcd 0` 与内存补丁版 `/run/ccci_mdinit 0`（跳过 Android 属性等待 `check_nvram_ready`），基带约 300 毫秒进入 **`md1:4` (`READY`)**，开放 `/dev/ttyC0` 与 `ccmni0..20`。
-
----
-
-## 自定义开机画面（`Powered by Linux`）
-
-从官方 `logo.bin` 生成（需安装 `pip install pillow`）：
+## 从源码构建（macOS / Linux + Docker）
 
 ```bash
-python3 scripts/make-logo-linux.py stock_xu/logo.bin dist_xu/logo_tb330xu_linux.bin --preview preview.png
+# 1. 克隆本仓库及上游 tb330fu-ubuntu 仓库
+git clone https://github.com/teemofoxters/tb330xu-ubuntu.git
+cd tb330xu-ubuntu
+git clone https://github.com/Barley-Project/tb330fu-ubuntu.git
+
+# 2. 通过 HTTP Range 提取官方 TB330XU ZUI 17.0.102 所需分区（约 300 MiB）
+python3 scripts/fetch-stock-xu.py stock_xu
+
+# 3. 构建工具链、BusyBox、内核模块及 vendor_boot_tb330xu_ubuntu.img (64 MiB)
+bash scripts/run-docker-build.sh
+
+# 4. 构建完整 rootfs_tb330xu.ext4 + rootfs_tb330xu.simg (Ubuntu 24.04 GNOME)
+docker run --rm --privileged --platform linux/amd64 \
+    -v "$PWD:/work" tb330xu-builder bash /work/scripts/build-rootfs-tb330xu.sh
 ```
 
-在平板 Ubuntu 中直接刷入（会先自动备份官方 logo）：
+---
 
+## 分步安装与安全刷机指南
+
+> **切勿刷写或擦除以下分区：**
+> `md1img_a`, `md1img_b`, `nvram`, `nvdata`, `nvcfg`, `protect1`, `protect2`, `proinfo`, `persist`, `seccfg`, `preloader`, `lk_a`, `lk_b`, `dtbo_a`, `dtbo_b`。
+> 这些分区包含 IMEI、射频校准数据和引导程序。
+>
+> **前置要求：** 已解锁 Bootloader，且平板底包为官方 **ZUI 17 (Android 15)**。
+
+### 1. 使用 [`mtkclient`](https://github.com/bkerler/mtkclient) 备份当前槽位（`a` 或 `b`）
+关机后按住 **音量+ 与 音量-** 连接 USB 进入 BROM 模式并只读备份：
 ```bash
+sudo python3 mtk.py r boot_a,vendor_boot_a,dtbo_a,vbmeta_a \
+    backup_boot_a.img,backup_vendor_boot_a.img,backup_dtbo_a.img,backup_vbmeta_a.img
+```
+
+### 2. 刷入 Ubuntu 镜像
+通过 `fastboot` 刷入（或在 BROM 下使用 `mtkclient` 刷入 `vendor_boot_a`）：
+```bash
+fastboot --disable-verity --disable-verification flash vbmeta_a stock_xu/vbmeta.img
+fastboot flash boot_a dist_xu/boot_tb330xu.img
+fastboot flash vendor_boot_a dist_xu/vendor_boot_tb330xu_ubuntu.img
+fastboot flash userdata dist_xu/rootfs_tb330xu.simg
+fastboot reboot
+```
+*（若无法进入 `fastboot`，可在 BROM 模式下执行 `sudo python3 mtk.py w vendor_boot_a dist_xu/vendor_boot_tb330xu_ubuntu.img && sudo python3 mtk.py reset`。）*
+
+### 3. 首次登录与 USB 连接
+- 默认账号 / 密码：**`ubuntu` / `ubuntu`**
+- USB 串口终端（CDC-ACM）：`screen /dev/cu.usbmodem* 115200`（macOS）或 `screen /dev/ttyACM0 115200`（Linux）
+- USB 网络（NCM）：主机 `192.168.7.1`，平板 `192.168.7.2`
+
+---
+
+## 进阶功能配置
+
+### 1. 4G LTE 基带 / SIM（`md1:4 READY`）
+- 确保 `misc` 分区没有残留 `boot-fastboot` 标志（否则 LK 进入 Recovery 模式并跳过加载 `md1img_a`）：
+  ```bash
+  sudo dd if=/dev/block/by-name/misc of=~/misc_backup.bin bs=4096 count=1
+  sudo dd if=/dev/zero of=/dev/block/by-name/misc bs=32 count=1 conv=notrunc && sync && sudo reboot
+  ```
+- 编译 `kernel-modules/mdstub/tb330xu_mdstub.ko` 与 `kernel-modules/spmdeps/tb330xu_spmdeps.ko`，将 CCCI/SPM/DVFSRC 模块放入 `/usr/lib/tb330fu/modem/` 并启用 `tb330xu-modem.service`。
+- `tb330xu-modem-setup.py` 以**只读**挂载 `super` 中的 `system_a`/`vendor_a`，并以 **`overlayfs`（`ro,noload` + 内存 `tmpfs`）** 挂载 `nvdata`/`protect1`/`protect2`/`nvcfg`，绝不改写 eMMC NVRAM。
+
+### 2. 自定义开机画面（`Powered by Linux`）
+```bash
+# 在电脑端从官方 logo.bin 生成（需 pip install pillow）
+python3 scripts/make-logo-linux.py stock_xu/logo.bin dist_xu/logo_tb330xu_linux.bin --preview preview.png
+
+# 在平板 Ubuntu 中直接刷入（自动备份官方 logo）
 P=$(ls /dev/block/by-name/logo /dev/block/by-name/logo_a 2>/dev/null | head -n 1)
 sudo dd if="$P" of=/home/ubuntu/logo_stock_backup.bin bs=1M count=8
 sudo dd if=logo_tb330xu_linux.bin of="$P" bs=1M conv=fsync && sync && sudo reboot
 ```
 
+### 3. Flathub / Flatpak + AppImage（GKI 适配）
+```bash
+sudo apt install -y flatpak gnome-software-plugin-flatpak xdg-desktop-portal-gnome libfuse2t64
+sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+sudo mv /usr/bin/bwrap /usr/bin/bwrap.real && sudo chmod 4755 /usr/bin/bwrap.real
+sudo cp scripts/bwrap-gki-wrapper.py /usr/bin/bwrap && sudo chmod 755 /usr/bin/bwrap
+```
+
+### 4. 原生 GNOME 46 锁屏（无 `CONFIG_VT` 的 `gdm3`）
+```bash
+sudo DEBIAN_FRONTEND=noninteractive apt install -y gdm3
+sudo usermod -aG render,video gdm
+printf '[daemon]\nWaylandEnable=true\nAutomaticLoginEnable=true\nAutomaticLogin=ubuntu\n' | sudo tee /etc/gdm3/custom.conf
+sudo systemctl disable tb330fu-gnome.service && sudo systemctl enable gdm3.service && sudo reboot
+```
+
+### 5. 故障排查（异常重启后声音 / Wi-Fi / 电量图标消失）
+触发了 2 分钟崩溃保护标记（`*-started`），清除后重启即可：
+```bash
+sudo rm -f /var/lib/tb330fu/*-started && sudo reboot
+```
+
 ---
 
-## 安全警告
+## 许可证与致谢
 
-> **切勿刷写或擦除以下分区：**
-> `md1img_a`, `md1img_b`, `nvram`, `nvdata`, `nvcfg`, `protect1`, `protect2`, `proinfo`, `persist`, `seccfg`, `preloader`, `lk_a`, `lk_b`, `dtbo_a`, `dtbo_b`。
-> 这些分区包含设备 IMEI、射频校准数据和引导程序。
-
----
-
-## 致谢
-
-- [Barley-Project/tb330fu-ubuntu](https://github.com/Barley-Project/tb330fu-ubuntu) — Wi-Fi 版 TB330FU 原版移植项目。
-- [mtkclient](https://github.com/bkerler/mtkclient) 与 Panfrost/Mesa 社区。
+- 基于 [`Barley-Project/tb330fu-ubuntu`](https://github.com/Barley-Project/tb330fu-ubuntu) 与 [`NevedomaZverushka`](https://github.com/feliksyasnopolski/nevedoma-zverushka)。
+- 许可证：**GPL-3.0-or-later**（详见 [`LICENSE`](LICENSE)）。
+- 借助 Gemini 4 Neon 完成。
