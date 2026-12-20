@@ -3,11 +3,13 @@
 # builds out-of-tree kernel modules, static BusyBox, and Ubuntu vendor_boot.img.
 #
 # Usage:
-#   bash scripts/run-docker-build.sh        # builds TB330XU (LTE, default)
+#   bash scripts/run-docker-build.sh            # builds TB330XU (LTE, default)
 #   TARGET=fu bash scripts/run-docker-build.sh  # builds TB330FU (Wi-Fi)
 #
 # Requires Docker to be running. Never flashes anything.
 set -euo pipefail
+export PATH="/Applications/Docker.app/Contents/Resources/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET="${TARGET:-xu}"
 
@@ -43,12 +45,25 @@ docker run --rm --platform linux/amd64 \
         set -euo pipefail
         cd /work/tb330fu-ubuntu
         sed -i "s/Linux on TB330FU/Linux on Tab M11/" kernel-modules/console/tb330fu_con.c
-        scripts/kernel/fetch-toolchain.sh
+
+        # Workaround upstream fetch-toolchain.sh nested clang-r510928/clang-r510928/ dir bug
+        CLANG_DIR=/work/build_work/toolchains/clang-r510928
+        if [ -x "$CLANG_DIR/clang-r510928/bin/clang" ] && [ ! -x "$CLANG_DIR/bin/clang" ]; then
+            mv "$CLANG_DIR/clang-r510928/"* "$CLANG_DIR/" && rmdir "$CLANG_DIR/clang-r510928"
+        fi
+        if [ ! -x "$CLANG_DIR/bin/clang" ]; then
+            scripts/kernel/fetch-toolchain.sh || true
+            if [ -x "$CLANG_DIR/clang-r510928/bin/clang" ] && [ ! -x "$CLANG_DIR/bin/clang" ]; then
+                mv "$CLANG_DIR/clang-r510928/"* "$CLANG_DIR/" && rmdir "$CLANG_DIR/clang-r510928"
+            fi
+        fi
+        [ -x "$CLANG_DIR/bin/clang" ] || { echo "ERROR: clang not found in $CLANG_DIR/bin/clang"; exit 1; }
+
         scripts/kernel/fetch-kernel-source.sh
         scripts/kernel/extract-kernel-data.sh
         scripts/kernel/prepare-kernel-tree.sh
         scripts/kernel/fetch-upstream.sh
         scripts/build-busybox.sh
-        scripts/build-modules.sh gkiunlock intpol blklog harvest ovl con fb simpledrm panfrost ppmtemp spmstub
+        scripts/build-modules.sh gkiunlock intpol blklog harvest ovl con fb simpledrm panfrost ppmtemp
         bash "$VB_SCRIPT"
     '
