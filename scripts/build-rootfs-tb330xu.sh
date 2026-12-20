@@ -112,6 +112,27 @@ cp -a "$PORT_DIR/overlay/." "$R/"
 chmod 0755 "$R/usr/local/sbin/tb330xu-stylus-fix" "$R/usr/local/sbin/tb330xu-powersave" "$R/usr/local/bin/tb330xu-rotate"
 systemctl --root="$R" enable tb330xu-stylus-fix.service tb330xu-powersave.service
 
+# 3b. Full MediaTek charging framework + USB-PD fast charge (fixes 100mA/60mA cap on sc8989x)
+mkdir -p "$R/usr/lib/tb330fu/modules"
+for m in adapter_class mtk_charger_algorithm_class mtk_pd_adapter mtk_chg_type_det mtk_charger_framework mtk_pd_charging; do
+    [ -f "$ALL_KO/$m.ko" ] && cp -n "$ALL_KO/$m.ko" "$R/usr/lib/tb330fu/modules/"
+done
+cat > "$R/etc/systemd/system/tb330xu-charger.service" <<'CEOF'
+[Unit]
+Description=TB330XU/TB330FU MediaTek Charging Framework + USB-PD Fast Charge
+After=tb330fu-otg.service
+Wants=tb330fu-otg.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'for m in adapter_class mtk_charger_algorithm_class mtk_pd_adapter mtk_chg_type_det mtk_charger_framework mtk_pd_charging; do grep -q "^$m " /proc/modules || /sbin/insmod "/usr/lib/tb330fu/modules/$m.ko" || true; done'
+
+[Install]
+WantedBy=multi-user.target
+CEOF
+systemctl --root="$R" enable tb330xu-charger.service
+
 # 4. Enable 4x AW883xx audio bring-up & PipeWire/ALSA packages
 chroot "$R" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get update
 chroot "$R" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
