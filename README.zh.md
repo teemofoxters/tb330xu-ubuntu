@@ -28,6 +28,7 @@
 | **Wi-Fi + 蓝牙** | 正常 | MediaTek CONNSYS MT6768（17 个内核模块 + 26 个固件文件） |
 | **四扬声器 + 麦克风** | 正常 | 4× Awinic `AW883xx`（I2C3 `0x34..0x37`，芯片 `0x2066`）+ `mtk-btcvsd.ko` + MT6358 `AIN0` 麦克风（`hw:0,4`），基于真实 SPM + CCCI |
 | **microSD 卡槽** | 正常 | 在 DTB 中启用 `mmc@11240000`（移除 `dvfsrc-vcore-supply`），自动挂载 `/dev/mmcblk1p1` |
+| **快充 / USB-PD** | 正常 | `sc8989x_charger` + `mtk_charger_framework` + `mtk_pd_adapter` + `mtk_pd_charging`（`2.0 A / 3.48 A`，15W USB-PD），独立补丁 [`scripts/tb330-fix-charging.sh`](scripts/tb330-fix-charging.sh) |
 | **开机画面与启动控制台** | 正常 | 自定义 `logo.bin`（**Lenovo · Powered by Linux**）+ **`Linux on Tab M11`** 控制台横幅 |
 | **GNOME 46 锁屏界面** | 正常 | `gdm3`（`WaylandEnable=true`，`AutomaticLoginEnable=true`，`gdm` 加入 `render,video`）—— 无需 `CONFIG_VT` 的原生锁屏与触控键盘 |
 | **Flathub / Flatpak + AppImage** | 正常 | GKI 兼容包装器 [`scripts/bwrap-gki-wrapper.py`](scripts/bwrap-gki-wrapper.py) + `gnome-software-plugin-flatpak` + `libfuse2t64` |

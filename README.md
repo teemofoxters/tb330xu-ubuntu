@@ -28,6 +28,7 @@
 | **Wi-Fi + Bluetooth** | Работает | MediaTek CONNSYS MT6768 (17 модулей + 26 firmware-файлов) |
 | **Звук (4× динамика) + Микрофон** | Работает | 4× Awinic `AW883xx` (I2C3 `0x34..0x37`, chip `0x2066`) + `mtk-btcvsd.ko` + микрофон MT6358 `AIN0` (`hw:0,4`), PipeWire Sink + Source поверх реального SPM + CCCI |
 | **microSD слот** | Работает | `mmc@11240000` включён в DTB (удалён `dvfsrc-vcore-supply`), авто-монтирование `/dev/mmcblk1p1` |
+| **Быстрая зарядка / USB-PD** | Работает | `sc8989x_charger` + `mtk_charger_framework` + `mtk_pd_adapter` + `mtk_pd_charging` (`2.0 A / 3.48 A`, USB-PD 15 Вт), отдельный патч [`scripts/tb330-fix-charging.sh`](scripts/tb330-fix-charging.sh) |
 | **Бутлого + Консоль загрузки** | Работает | Кастомный `logo.bin` (**Lenovo · Powered by Linux**) + баннер **`Linux on Tab M11`** |
 | **Экран блокировки GNOME 46** | Работает | `gdm3` (`WaylandEnable=true`, `AutomaticLoginEnable=true`, `gdm` в `render,video`) — родной локскрин с экранной клавиатурой без `CONFIG_VT` |
 | **Flathub / Flatpak + AppImage** | Работает | Обёртка [`scripts/bwrap-gki-wrapper.py`](scripts/bwrap-gki-wrapper.py) для GKI + `gnome-software-plugin-flatpak` + `libfuse2t64` |

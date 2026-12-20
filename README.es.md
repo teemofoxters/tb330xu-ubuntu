@@ -28,6 +28,7 @@ Basado en el kernel GKI oficial de Android 15 (ZUI 17) `6.6.30-android15-8-gda51
 | **Wi-Fi + Bluetooth** | Funciona | MediaTek CONNSYS MT6768 (17 módulos de kernel + 26 archivos de firmware) |
 | **Audio (4 altavoces) + Micrófono** | Funciona | 4× Awinic `AW883xx` (I2C3 `0x34..0x37`, chip `0x2066`) + `mtk-btcvsd.ko` + micrófono MT6358 `AIN0` (`hw:0,4`), PipeWire sobre SPM + CCCI reales |
 | **Ranura microSD** | Funciona | `mmc@11240000` habilitado en DTB (`dvfsrc-vcore-supply` eliminado), montaje automático `/dev/mmcblk1p1` |
+| **Carga rápida / USB-PD** | Funciona | `sc8989x_charger` + `mtk_charger_framework` + `mtk_pd_adapter` + `mtk_pd_charging` (`2.0 A / 3.48 A`, USB-PD 15W), parche independiente [`scripts/tb330-fix-charging.sh`](scripts/tb330-fix-charging.sh) |
 | **Logo de arranque y consola** | Funciona | `logo.bin` personalizado (**Lenovo · Powered by Linux**) + consola **`Linux on Tab M11`** |
 | **Pantalla de bloqueo GNOME 46** | Funciona | `gdm3` (`WaylandEnable=true`, `AutomaticLoginEnable=true`, `gdm` en `render,video`) — bloqueo nativo con teclado táctil sin `CONFIG_VT` |
 | **Flathub / Flatpak + AppImage** | Funciona | Adaptador GKI [`scripts/bwrap-gki-wrapper.py`](scripts/bwrap-gki-wrapper.py) + `gnome-software-plugin-flatpak` + `libfuse2t64` |

@@ -28,6 +28,7 @@ Runs on the stock Android 15 (ZUI 17) GKI kernel `6.6.30-android15-8-gda510ce0fd
 | **Wi-Fi + Bluetooth** | Working | MediaTek CONNSYS MT6768 (17 kernel modules + 26 firmware files) |
 | **Audio (Quad Speakers) + Mic** | Working | 4× Awinic `AW883xx` (I2C3 `0x34..0x37`, chip `0x2066`) + `mtk-btcvsd.ko` + MT6358 `AIN0` mic (`hw:0,4`), PipeWire Sink & Source over real SPM + CCCI |
 | **microSD Slot** | Working | `mmc@11240000` enabled in DTB (`dvfsrc-vcore-supply` removed), auto-mounts `/dev/mmcblk1p1` |
+| **Fast Charging / USB-PD** | Working | `sc8989x_charger` + `mtk_charger_framework` + `mtk_pd_adapter` + `mtk_pd_charging` (`2.0 A / 3.48 A`, 15W USB-PD), standalone patch [`scripts/tb330-fix-charging.sh`](scripts/tb330-fix-charging.sh) |
 | **Boot Logo & Boot Console** | Working | Custom `logo.bin` (**Lenovo · Powered by Linux**) + **`Linux on Tab M11`** boot console banner |
 | **GNOME 46 Lock Screen** | Working | `gdm3` (`WaylandEnable=true`, `AutomaticLoginEnable=true`, `gdm` in `render,video`) — native lock screen + touch OSK without `CONFIG_VT` |
 | **Flathub / Flatpak + AppImage** | Working | GKI [`scripts/bwrap-gki-wrapper.py`](scripts/bwrap-gki-wrapper.py) + `gnome-software-plugin-flatpak` + `libfuse2t64` |
