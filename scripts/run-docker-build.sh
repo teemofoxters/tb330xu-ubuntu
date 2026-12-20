@@ -64,7 +64,7 @@ docker run --rm --platform linux/amd64 \
         scripts/kernel/prepare-kernel-tree.sh
         scripts/kernel/fetch-upstream.sh
         # Workaround pipefail + grep -q SIGPIPE race in upstream build-busybox.sh
-        sed -i 's#grep -qx "\$app"#grep -x "\$app" >/dev/null#' scripts/build-busybox.sh
+        sed -i "s#grep -qx \"\$app\"#grep -x \"\$app\" >/dev/null#" scripts/build-busybox.sh
         [ -x /work/build_work/busybox/busybox ] || scripts/build-busybox.sh
         scripts/build-modules.sh gkiunlock intpol blklog harvest ovl con fb simpledrm panfrost ppmtemp
         bash "$VB_SCRIPT"
