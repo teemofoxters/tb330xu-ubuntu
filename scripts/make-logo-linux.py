@@ -111,6 +111,9 @@ def main():
     trailer = orig_bin[512 + old_total:]
     out_bin = bytes(hdr512) + new_body + trailer
 
+    out_dir = os.path.dirname(args.out_logo)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     open(args.out_logo, "wb").write(out_bin)
     print(f"Built {args.out_logo} ({len(out_bin)} bytes, splash={len(new_z)} bytes)")
 

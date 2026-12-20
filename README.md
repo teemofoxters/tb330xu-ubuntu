@@ -1,10 +1,12 @@
 [Русский](README.md) | [English](README.en.md) | [中文](README.zh.md) | [Español](README.es.md)
 
-# Ubuntu 24.04 LTS (GNOME Wayland) для Lenovo Tab M11 LTE (`TB330XU`)
+# Ubuntu 24.04 LTS (GNOME Wayland) для Lenovo Tab M11 (`TB330XU` LTE & `TB330FU` Wi-Fi)
 
-Полный открытый порт **Ubuntu 24.04 LTS (GNOME Wayland)** на планшет **Lenovo Tab M11 LTE (`TB330XU`, MediaTek Helio G88 / MT6768 / MT8786)** на базе официального ядра Android 15 (ZUI 17) GKI `6.6.30-android15-8-gda510ce0fdcf-4k`.
+Полный открытый порт **Ubuntu 24.04 LTS (GNOME Wayland)** — **полностью совместим и проверен на реальных планшетах обеих моделей**:
+- **Lenovo Tab M11 LTE (`TB330XU`)** — ZUI 17.0.102 ROW
+- **Lenovo Tab M11 Wi-Fi (`TB330FU`)** — ZUI 17.0.074 ROW
 
-Основан на [`Barley-Project/tb330fu-ubuntu`](https://github.com/Barley-Project/tb330fu-ubuntu) (Wi-Fi `TB330FU`) и полностью адаптирован под **LTE-версию `TB330XU`** (ROW LK + ROW DTBO) — проверено на реальном планшете.
+Работает на базе официального ядра Android 15 (ZUI 17) GKI `6.6.30-android15-8-gda510ce0fdcf-4k`. Для **TB330FU** предусмотрен готовый пост-инсталл скрипт патчей [`scripts/tb330fu-postinstall.sh`](scripts/tb330fu-postinstall.sh) (двойной тач Himax+Novatek, стилус 1:1, звук 4× AW883xx + микрофон, экран блокировки `gdm3`, Flathub/AppImage).
 
 > **Никакие проприетарные файлы Lenovo, образы прошивок и бинарные `.ko` модули в репозитории не хранятся.** Всё собирается воспроизводимо из официальной стоковой прошивки TB330XU (ZUI 17 / Android 15) и открытых исходников.
 

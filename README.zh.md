@@ -1,10 +1,12 @@
 [Русский](README.md) | [English](README.en.md) | [中文](README.zh.md) | [Español](README.es.md)
 
-# Lenovo Tab M11 LTE (`TB330XU`) 的 Ubuntu 24.04 LTS (GNOME Wayland) 移植项目
+# Lenovo Tab M11（`TB330XU` LTE 与 `TB330FU` Wi-Fi）的 Ubuntu 24.04 LTS (GNOME Wayland) 移植项目
 
-面向 **Lenovo Tab M11 LTE (`TB330XU`, MediaTek Helio G88 / MT6768 / MT8786)** 的开源 **Ubuntu 24.04 LTS (GNOME Wayland)** 移植版，基于官方 Android 15 (ZUI 17) GKI 内核 `6.6.30-android15-8-gda510ce0fdcf-4k`。
+面向 **Lenovo Tab M11** 的开源 **Ubuntu 24.04 LTS (GNOME Wayland)** 移植版 — **已完全兼容并在两款真机上完整验证**：
+- **Lenovo Tab M11 LTE (`TB330XU`)** — ZUI 17.0.102 ROW
+- **Lenovo Tab M11 Wi-Fi (`TB330FU`)** — ZUI 17.0.074 ROW
 
-基于 [`Barley-Project/tb330fu-ubuntu`](https://github.com/Barley-Project/tb330fu-ubuntu)（Wi-Fi 版 `TB330FU`）深度适配 **LTE 版 `TB330XU`**（ROW LK + ROW DTBO），已在真机完整验证。
+基于官方 Android 15 (ZUI 17) GKI 内核 `6.6.30-android15-8-gda510ce0fdcf-4k`，并为 **TB330FU** 提供一键补丁脚本 [`scripts/tb330fu-postinstall.sh`](scripts/tb330fu-postinstall.sh)（Himax+Novatek 双触控支持、1:1 手写笔、四扬声器 + 麦克风、`gdm3` 原生锁屏、Flathub/AppImage）。
 
 > **本仓库不包含任何 Lenovo 专有固件镜像或厂商二进制 `.ko` 模块。** 所有文件均可从官方 TB330XU ZUI 17（Android 15）固件与开源代码可复现构建。
 
