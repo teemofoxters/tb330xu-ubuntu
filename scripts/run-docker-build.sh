@@ -63,7 +63,9 @@ docker run --rm --platform linux/amd64 \
         scripts/kernel/extract-kernel-data.sh
         scripts/kernel/prepare-kernel-tree.sh
         scripts/kernel/fetch-upstream.sh
-        scripts/build-busybox.sh
+        # Workaround pipefail + grep -q SIGPIPE race in upstream build-busybox.sh
+        sed -i "s|qemu-aarch64 \"\$build/busybox\" --list | grep -qx \"\$app\"|qemu-aarch64 \"\$build/busybox\" --list | grep -x \"\$app\" >/dev/null|" scripts/build-busybox.sh
+        [ -x /work/build_work/busybox/busybox ] || scripts/build-busybox.sh
         scripts/build-modules.sh gkiunlock intpol blklog harvest ovl con fb simpledrm panfrost ppmtemp
         bash "$VB_SCRIPT"
     '
