@@ -126,7 +126,7 @@ Wants=tb330fu-otg.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/sh -c 'for m in adapter_class mtk_charger_algorithm_class mtk_pd_adapter mtk_chg_type_det mtk_charger_framework mtk_pd_charging; do grep -q "^$m " /proc/modules || /sbin/insmod "/usr/lib/tb330fu/modules/$m.ko" || true; done'
+ExecStart=/bin/sh -c 'i=0; while [ $i -lt 60 ]; do grep -q "^sc8989x_charger " /proc/modules && grep -q "^tcpci_late_sync " /proc/modules && break; sleep 1; i=$((i+1)); done; for m in adapter_class mtk_charger_algorithm_class mtk_pd_adapter mtk_chg_type_det mtk_charger_framework mtk_pd_charging; do grep -q "^$m " /proc/modules || /sbin/insmod "/usr/lib/tb330fu/modules/$m.ko" || true; done'
 
 [Install]
 WantedBy=multi-user.target
