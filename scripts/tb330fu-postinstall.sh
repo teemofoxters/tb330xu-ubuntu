@@ -89,6 +89,26 @@ Exec=/usr/local/bin/tb330-lock-on-boot
 OnlyShowIn=GNOME;
 X-GNOME-Autostart-Phase=Application
 EOF
+# Re-enable GNOME lock screen (disabled by default in upstream rootfs gsettings)
+mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
+cat > /etc/dconf/profile/user <<'EOF'
+user-db:user
+system-db:local
+EOF
+cat > /etc/dconf/db/local.d/01-tb330-lockscreen <<'EOF'
+[org/gnome/desktop/lockdown]
+disable-lock-screen=false
+
+[org/gnome/desktop/screensaver]
+lock-enabled=true
+EOF
+dconf update 2>/dev/null || true
+if [ -S /run/user/1000/bus ]; then
+    sudo -u ubuntu env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+        gsettings set org.gnome.desktop.lockdown disable-lock-screen false 2>/dev/null || true
+    sudo -u ubuntu env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+        gsettings set org.gnome.desktop.screensaver lock-enabled true 2>/dev/null || true
+fi
 
 echo "=== 5. Fast charging / USB-PD (MediaTek charging framework) ==="
 curl -fsSL "$RAW/scripts/tb330-fix-charging.sh" | bash || true
