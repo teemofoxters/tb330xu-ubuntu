@@ -151,4 +151,4 @@ sudo rm -f /var/lib/tb330fu/*-started && sudo reboot
 
 ---
 
-### ✨ [TeOS Mod Pack](https://github.com/teemofoxters/TeOS-TB330XU-TB330FU) | 🦊 [FoxUI Mod Pack](https://github.com/nullxdead/FoxUI)
+### ✨ [TeOS Mod Pack](https://github.com/teemofoxters/TeOS-TB330XU-TB330FU) 🦊
