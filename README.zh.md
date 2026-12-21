@@ -26,13 +26,15 @@
 | **手写笔（Lenovo Tab Pen）** | 正常 | `tb330xu-stylusd`（`uinput` 代理 + `/proc/support_pen`），横竖屏均精准 1:1 映射 |
 | **4G LTE 基带 / SIM 卡 (`TB330XU`)** | 正常 | 完整 MT6768 CCCI 栈 + 真实 `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`，`/dev/ttyC0`，`ccmni0..20`。`nvdata`/`protect1`/`protect2` 采用只读 `overlayfs` 保护 |
 | **Wi-Fi + 蓝牙** | 正常 | MediaTek CONNSYS MT6768（17 个内核模块 + 26 个固件文件） |
-| **四扬声器 + 麦克风** | 正常 | 4× Awinic `AW883xx`（I2C3 `0x34..0x37`，芯片 `0x2066`）+ `mtk-btcvsd.ko` + MT6358 `AIN0` 麦克风（`hw:0,4`），基于真实 SPM + CCCI |
+| **四扬声器 + 麦克风** | 正常 | 4× Awinic `AW883xx`（I2C3 `0x34..0x37`，芯片 `0x2066`）+ `mtk-btcvsd.ko` + MT6358 `AIN0` 麦克风（`hw:0,4`，`PGA1/2 Volume = 4` + PipeWire **`+18 dB`** DSP [`20-tb330xu-mic-dsp.conf`](overlay/etc/pipewire/pipewire.conf.d/20-tb330xu-mic-dsp.conf)） |
 | **microSD 卡槽** | 正常 | 在 DTB 中启用 `mmc@11240000`（移除 `dvfsrc-vcore-supply`），自动挂载 `/dev/mmcblk1p1` |
 | **快充 / USB-PD** | 正常 | `sc8989x_charger` + `mtk_charger_framework` + `mtk_pd_adapter` + `mtk_pd_charging`（`2.0 A / 3.48 A`，15W USB-PD），独立补丁 [`scripts/tb330-fix-charging.sh`](scripts/tb330-fix-charging.sh) |
 | **开机画面与启动控制台** | 正常 | 自定义 `logo.bin`（**Lenovo · Powered by Linux**）+ **`Linux on Tab M11`** 控制台横幅 |
 | **GNOME 46 锁屏界面** | 正常 | `gdm3`（`WaylandEnable=true`，`AutomaticLoginEnable=true`，`gdm` 加入 `render,video`）—— 无需 `CONFIG_VT` 的原生锁屏与触控键盘 |
 | **Flathub / Flatpak + AppImage** | 正常 | GKI 兼容包装器 [`scripts/bwrap-gki-wrapper.py`](scripts/bwrap-gki-wrapper.py) + `gnome-software-plugin-flatpak` + `libfuse2t64` |
-| **x86-64 / Windows 应用与 Steam** | 正常 | FEX-Emu (ARMv8.2) + Wine 10.0（`amd64`+`i386`）+ 用户态 SysV IPC 兼容层 [`scripts/sysvipc_shim.c`](scripts/sysvipc_shim.c) |
+| **TeOS Store（应用商店）** | 正常 | 原生 GTK4/Libadwaita ARM64 应用商店（Flathub `--user` + FlatPark `--user` + APT，避开 `revokefs-fuse` 错误）：[`scripts/install-teos-store.sh`](scripts/install-teos-store.sh) |
+| **Waydroid（Android + Panfrost GPU）** | 正常 | 在原生 GKI 6.6 上**无需 `CONFIG_PID_NS`** 运行完整 Android（`libprocessgroup_setup.so` + `vold` overlay 补丁 + `lxc.namespace.keep`）：[`scripts/tb330-fix-waydroid.sh`](scripts/tb330-fix-waydroid.sh) |
+| **x86-64 / Windows 应用与 Steam** | 正常 | FEX-Emu (ARMv8.2) + Wine 10.0（`amd64`+`i386`）+ SysV IPC 兼容层 [`scripts/sysvipc_shim.c`](scripts/sysvipc_shim.c) + **原生 64 位 Steam (`steamrt64`)**：[`scripts/tb330-fix-steam.sh`](scripts/tb330-fix-steam.sh) |
 | **一键旋转屏幕** | 正常 | GNOME Dock 旋转按钮（`tb330xu-rotate`） |
 | **摄像头 / S3 深度休眠** | 未实现 | 需闭源 Android Camera HAL3（支持外接 USB OTG 摄像头） |
 
@@ -143,5 +145,10 @@ sudo rm -f /var/lib/tb330fu/*-started && sudo reboot
 ## 许可证与致谢
 
 - 基于 [`Barley-Project/tb330fu-ubuntu`](https://github.com/Barley-Project/tb330fu-ubuntu) 与 [`NevedomaZverushka`](https://github.com/feliksyasnopolski/nevedoma-zverushka)。
+- 特别感谢 **[`@nullxdead`](https://github.com/nullxdead)** 在 **`TB330FU`（Wi-Fi）** 真机上完成测试验证。
 - 许可证：**GPL-3.0-or-later**（详见 [`LICENSE`](LICENSE)）。
 - 借助 Gemini 4 Neon 完成。
+
+---
+
+### ✨ [TeOS Mod Pack](https://github.com/teemofoxters/TeOS-TB330XU-TB330FU) | 🦊 [FoxUI Mod Pack](https://github.com/nullxdead/FoxUI)

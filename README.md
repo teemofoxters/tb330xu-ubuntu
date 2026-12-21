@@ -26,13 +26,15 @@
 | **Стилус (Lenovo Tab Pen)** | Работает | `tb330xu-stylusd` (`uinput` прокси + `/proc/support_pen`), точное 1:1 попадание в горизонте и вертикали |
 | **4G LTE-модем / SIM (`TB330XU`)** | Работает | Полный стек MT6768 CCCI + реальный `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`, `/dev/ttyC0`, `ccmni0..20`. Безопасный read-only `overlayfs` для `nvdata`/`protect1`/`protect2` |
 | **Wi-Fi + Bluetooth** | Работает | MediaTek CONNSYS MT6768 (17 модулей + 26 firmware-файлов) |
-| **Звук (4× динамика) + Микрофон** | Работает | 4× Awinic `AW883xx` (I2C3 `0x34..0x37`, chip `0x2066`) + `mtk-btcvsd.ko` + микрофон MT6358 `AIN0` (`hw:0,4`), PipeWire Sink + Source поверх реального SPM + CCCI |
+| **Звук (4× динамика) + Микрофон** | Работает | 4× Awinic `AW883xx` (I2C3 `0x34..0x37`, chip `0x2066`) + `mtk-btcvsd.ko` + микрофон MT6358 `AIN0` (`hw:0,4`, `PGA1/2 Volume = 4` + PipeWire DSP **`+18 дБ`** [`20-tb330xu-mic-dsp.conf`](overlay/etc/pipewire/pipewire.conf.d/20-tb330xu-mic-dsp.conf)) |
 | **microSD слот** | Работает | `mmc@11240000` включён в DTB (удалён `dvfsrc-vcore-supply`), авто-монтирование `/dev/mmcblk1p1` |
 | **Быстрая зарядка / USB-PD** | Работает | `sc8989x_charger` + `mtk_charger_framework` + `mtk_pd_adapter` + `mtk_pd_charging` (`2.0 A / 3.48 A`, USB-PD 15 Вт), отдельный патч [`scripts/tb330-fix-charging.sh`](scripts/tb330-fix-charging.sh) |
 | **Бутлого + Консоль загрузки** | Работает | Кастомный `logo.bin` (**Lenovo · Powered by Linux**) + баннер **`Linux on Tab M11`** |
 | **Экран блокировки GNOME 46** | Работает | `gdm3` (`WaylandEnable=true`, `AutomaticLoginEnable=true`, `gdm` в `render,video`) — родной локскрин с экранной клавиатурой без `CONFIG_VT` |
 | **Flathub / Flatpak + AppImage** | Работает | Обёртка [`scripts/bwrap-gki-wrapper.py`](scripts/bwrap-gki-wrapper.py) для GKI + `gnome-software-plugin-flatpak` + `libfuse2t64` |
-| **x86-64 / Windows игры и Steam** | Работает | FEX-Emu (ARMv8.2) + Wine 10.0 (`amd64`+`i386`) + userspace SysV IPC шим [`scripts/sysvipc_shim.c`](scripts/sysvipc_shim.c) |
+| **TeOS Store (магазин приложений)** | Работает | Нативный GTK4/Libadwaita магазин для ARM64 (Flathub `--user` + FlatPark `--user` + APT, без ошибок `revokefs-fuse`): [`scripts/install-teos-store.sh`](scripts/install-teos-store.sh) |
+| **Waydroid (Android + Panfrost GPU)** | Работает | Полноценный Android на стоковом GKI 6.6 **без `CONFIG_PID_NS`** (патчи `libprocessgroup_setup.so` + `vold` в overlay + `lxc.namespace.keep`): [`scripts/tb330-fix-waydroid.sh`](scripts/tb330-fix-waydroid.sh) |
+| **x86-64 / Windows игры и Steam** | Работает | FEX-Emu (ARMv8.2) + Wine 10.0 (`amd64`+`i386`) + SysV IPC шим [`scripts/sysvipc_shim.c`](scripts/sysvipc_shim.c) + **нативный 64-битный Steam (`steamrt64`)**: [`scripts/tb330-fix-steam.sh`](scripts/tb330-fix-steam.sh) |
 | **Кнопка поворота экрана** | Работает | 1 тап в доке GNOME (`tb330xu-rotate` через `org.gnome.Mutter.DisplayConfig`) |
 | **Камера / Глубокий S3-сон** | Не реализовано | Требуется закрытый Android Camera HAL3 (работают внешние USB-вебкамеры по OTG) |
 
@@ -143,9 +145,10 @@ sudo rm -f /var/lib/tb330fu/*-started && sudo reboot
 ## Лицензия и благодарности
 
 - Основано на [`Barley-Project/tb330fu-ubuntu`](https://github.com/Barley-Project/tb330fu-ubuntu) и [`NevedomaZverushka`](https://github.com/feliksyasnopolski/nevedoma-zverushka).
+- Особая благодарность **[`@nullxdead`](https://github.com/nullxdead)** за тестирование на реальном железе **`TB330FU` (Wi-Fi)**.
 - Лицензия: **GPL-3.0-or-later** (см. [`LICENSE`](LICENSE)).
 - Сделано с помощью Gemini 4 Neon.
 
 ---
 
-### ✨ [TeOS Mod Pack тут](https://github.com/teemofoxters/TeOS-TB330XU-TB330FU)
+### ✨ [TeOS Mod Pack](https://github.com/teemofoxters/TeOS-TB330XU-TB330FU) | 🦊 [FoxUI Mod Pack](https://github.com/nullxdead/FoxUI)

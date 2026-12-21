@@ -26,13 +26,15 @@ Basado en el kernel GKI oficial de Android 15 (ZUI 17) `6.6.30-android15-8-gda51
 | **Lápiz (Lenovo Tab Pen)** | Funciona | `tb330xu-stylusd` (proxy `uinput` + `/proc/support_pen`), mapeo exacto 1:1 en horizontal y vertical |
 | **Módem 4G LTE / SIM (`TB330XU`)** | Funciona | Pila completa MT6768 CCCI + `MTK_INTERNAL_SPM.ko` real + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`, `/dev/ttyC0`, `ccmni0..20`. `overlayfs` en solo lectura para `nvdata`/`protect1`/`protect2` |
 | **Wi-Fi + Bluetooth** | Funciona | MediaTek CONNSYS MT6768 (17 módulos de kernel + 26 archivos de firmware) |
-| **Audio (4 altavoces) + Micrófono** | Funciona | 4× Awinic `AW883xx` (I2C3 `0x34..0x37`, chip `0x2066`) + `mtk-btcvsd.ko` + micrófono MT6358 `AIN0` (`hw:0,4`), PipeWire sobre SPM + CCCI reales |
+| **Audio (4 altavoces) + Micrófono** | Funciona | 4× Awinic `AW883xx` (I2C3 `0x34..0x37`, chip `0x2066`) + `mtk-btcvsd.ko` + micrófono MT6358 `AIN0` (`hw:0,4`, `PGA1/2 Volume = 4` + DSP PipeWire **`+18 dB`** [`20-tb330xu-mic-dsp.conf`](overlay/etc/pipewire/pipewire.conf.d/20-tb330xu-mic-dsp.conf)) |
 | **Ranura microSD** | Funciona | `mmc@11240000` habilitado en DTB (`dvfsrc-vcore-supply` eliminado), montaje automático `/dev/mmcblk1p1` |
 | **Carga rápida / USB-PD** | Funciona | `sc8989x_charger` + `mtk_charger_framework` + `mtk_pd_adapter` + `mtk_pd_charging` (`2.0 A / 3.48 A`, USB-PD 15W), parche independiente [`scripts/tb330-fix-charging.sh`](scripts/tb330-fix-charging.sh) |
 | **Logo de arranque y consola** | Funciona | `logo.bin` personalizado (**Lenovo · Powered by Linux**) + consola **`Linux on Tab M11`** |
 | **Pantalla de bloqueo GNOME 46** | Funciona | `gdm3` (`WaylandEnable=true`, `AutomaticLoginEnable=true`, `gdm` en `render,video`) — bloqueo nativo con teclado táctil sin `CONFIG_VT` |
 | **Flathub / Flatpak + AppImage** | Funciona | Adaptador GKI [`scripts/bwrap-gki-wrapper.py`](scripts/bwrap-gki-wrapper.py) + `gnome-software-plugin-flatpak` + `libfuse2t64` |
-| **Apps x86-64 / Windows y Steam** | Funciona | FEX-Emu (ARMv8.2) + Wine 10.0 (`amd64`+`i386`) + shim SysV IPC [`scripts/sysvipc_shim.c`](scripts/sysvipc_shim.c) |
+| **TeOS Store (tienda de apps)** | Funciona | Tienda nativa GTK4/Libadwaita para ARM64 (Flathub `--user` + FlatPark `--user` + APT, sin errores `revokefs-fuse`): [`scripts/install-teos-store.sh`](scripts/install-teos-store.sh) |
+| **Waydroid (Android + Panfrost GPU)** | Funciona | Android completo sobre GKI 6.6 **sin `CONFIG_PID_NS`** (parches overlay `libprocessgroup_setup.so` + `vold` + `lxc.namespace.keep`): [`scripts/tb330-fix-waydroid.sh`](scripts/tb330-fix-waydroid.sh) |
+| **Apps x86-64 / Windows y Steam** | Funciona | FEX-Emu (ARMv8.2) + Wine 10.0 (`amd64`+`i386`) + shim SysV IPC [`scripts/sysvipc_shim.c`](scripts/sysvipc_shim.c) + **Steam nativo de 64 bits (`steamrt64`)**: [`scripts/tb330-fix-steam.sh`](scripts/tb330-fix-steam.sh) |
 | **Botón de rotación** | Funciona | Acceso rápido en el dock de GNOME (`tb330xu-rotate`) |
 | **Cámara / Suspensión S3** | No implementado | Requiere Android Camera HAL3 propietario (las webcams USB OTG funcionan) |
 
@@ -143,5 +145,10 @@ sudo rm -f /var/lib/tb330fu/*-started && sudo reboot
 ## Licencia y créditos
 
 - Basado en [`Barley-Project/tb330fu-ubuntu`](https://github.com/Barley-Project/tb330fu-ubuntu) y [`NevedomaZverushka`](https://github.com/feliksyasnopolski/nevedoma-zverushka).
+- Agradecimiento especial a **[`@nullxdead`](https://github.com/nullxdead)** por las pruebas en hardware real **`TB330FU` (Wi-Fi)**.
 - Licencia: **GPL-3.0-or-later** (ver [`LICENSE`](LICENSE)).
 - Realizado con Gemini 4 Neon.
+
+---
+
+### ✨ [TeOS Mod Pack](https://github.com/teemofoxters/TeOS-TB330XU-TB330FU) | 🦊 [FoxUI Mod Pack](https://github.com/nullxdead/FoxUI)
