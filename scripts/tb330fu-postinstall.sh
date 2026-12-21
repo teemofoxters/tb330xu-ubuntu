@@ -57,13 +57,19 @@ for i in 0 1 2 3; do
 done
 amixer -c 0 sset 'Mic Type Mux' 'DCC' >/dev/null 2>&1 || true
 amixer -c 0 sset 'PGA L Mux' 'AIN0' >/dev/null 2>&1 || true
+amixer -c 0 sset 'PGA R Mux' 'AIN0' >/dev/null 2>&1 || true
 amixer -c 0 sset 'ADC L Mux' 'Left Preamplifier' >/dev/null 2>&1 || true
-amixer -c 0 sset 'PGA1' 3 >/dev/null 2>&1 || true
+amixer -c 0 sset 'ADC R Mux' 'Right Preamplifier' >/dev/null 2>&1 || true
+amixer -c 0 cset name='PGA1 Volume' 4 >/dev/null 2>&1 || true
+amixer -c 0 cset name='PGA2 Volume' 4 >/dev/null 2>&1 || true
 amixer -c 0 sset 'UL1_CH1 ADDA_UL_CH1' on >/dev/null 2>&1 || true
+amixer -c 0 sset 'UL1_CH2 ADDA_UL_CH2' on >/dev/null 2>&1 || true
 runuser -u ubuntu -- env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user restart pipewire pipewire-pulse wireplumber >/dev/null 2>&1 || true
 exit 0
 EOF
 fi
+mkdir -p /etc/pipewire/pipewire.conf.d
+curl -fsSL "$RAW/overlay/etc/pipewire/pipewire.conf.d/20-tb330xu-mic-dsp.conf" -o /etc/pipewire/pipewire.conf.d/20-tb330xu-mic-dsp.conf
 
 echo "=== 4. Native GNOME 46 lock screen (gdm3 without CONFIG_VT) ==="
 DEBIAN_FRONTEND=noninteractive apt-get update -qq
