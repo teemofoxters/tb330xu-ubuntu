@@ -63,4 +63,8 @@ fi
 if ! grep -q "^tb330xu_ged_ge " /proc/modules && [ -f /usr/lib/tb330fu/modules/tb330xu_ged_ge.ko ]; then
     insmod /usr/lib/tb330fu/modules/tb330xu_ged_ge.ko || true
 fi
+# 5. Standard /sys/class/backlight bridge for GNOME brightness slider
+if ! grep -q "^tb330xu_backlight " /proc/modules && [ -f /usr/lib/tb330fu/modules/tb330xu_backlight.ko ]; then
+    insmod /usr/lib/tb330fu/modules/tb330xu_backlight.ko || true
+fi
 exit 0
