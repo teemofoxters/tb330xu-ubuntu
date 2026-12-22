@@ -1,5 +1,6 @@
 [Unit]
 Description=TB330XU Sensors (SCP/IIO) + Camera ISP/MDP/V4L2 Loopback
+Before=gdm.service display-manager.service
 After=tb330xu-modem.service tb330fu-audio.service
 Wants=tb330xu-modem.service
 

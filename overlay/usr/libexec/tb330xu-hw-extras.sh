@@ -58,6 +58,8 @@ if ! grep -q "^v4l2loopback " /proc/modules; then
 fi
 [ -e /dev/video10 ] && ln -sf /dev/video10 /dev/video-rear
 [ -e /dev/video11 ] && ln -sf /dev/video11 /dev/video-front
+[ -x /usr/bin/v4l2-ctl ] && v4l2-ctl -d /dev/video10 --set-fmt-video=width=1920,height=1080,pixelformat=YU12 --set-parm=30 >/dev/null 2>&1 || true
+[ -x /usr/bin/v4l2-ctl ] && v4l2-ctl -d /dev/video11 --set-fmt-video=width=1920,height=1080,pixelformat=YU12 --set-parm=30 >/dev/null 2>&1 || true
 
 # 4. Safe /proc/ged metadata shim for gralloc/allocator-V2 & cameras
 if ! grep -q "^tb330xu_ged_ge " /proc/modules && [ -f /usr/lib/tb330fu/modules/tb330xu_ged_ge.ko ]; then
