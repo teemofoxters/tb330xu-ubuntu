@@ -19,9 +19,12 @@
 | 硬件模块 | 状态 | 实现细节 |
 |---|---|---|
 | **eMMC 启动（ROW LK + ROW DTBO）** | 正常 | 内核 `6.6.30-android15-8-gda510ce0fdcf-4k`，自定义 `vendor_boot`（`INTPOL_APPLY=0`，`LABEL=TB330XU_UBUNTU`） |
-| **屏幕（90 Hz + 亮度调节）** | 正常 | `simpledrm` + `tb330fu_ovl`，`DISP_PWM0` 背光控制 |
+| **屏幕（90 Hz + 亮度调节）** | 正常 | 原生 **`mediatek-drm`**（atomic KMS，90 Hz，`UNDERFLOWS=0`，配合 [`90-tb330-mutter.conf`](overlay/etc/environment.d/90-tb330-mutter.conf)），`DISP_PWM0` 背光控制 |
 | **GPU（Mali-G52 r1）** | 正常 | **Panfrost** 硬件加速（OpenGL 3.1 / GLES 3.1，Mesa 25.2.8），`render` 用户组 |
-| **CPU 调频 + 息屏省电** | 正常 | A55 500–1800 MHz，A75 850–2000 MHz；`tb330xu-powersave` 在息屏（`bl_power=4`）时自动降频至 `500/850 MHz` |
+| **CPU 调频 + S3 深度休眠** | 正常 | A55 500–1800 MHz，A75 850–2000 MHz；通过 MTK SPM 实现真正的 **`mem [deep]`** S3 深度休眠与唤醒（`systemctl suspend` + [`10-tb330-preflight.conf`](overlay/etc/systemd/system/systemd-suspend.service.d/10-tb330-preflight.conf) + [`90-tb330-resume`](overlay/usr/lib/systemd/system-sleep/90-tb330-resume)） |
+| **磁吸保护壳霍尔传感器 (`SW_LID`)** | 正常 | [`tb330fu-folio-lid.service`](overlay/etc/systemd/system/tb330fu-folio-lid.service) — 合盖自动休眠锁屏，开盖唤醒 |
+| **硬件传感器（自动旋转 / 自动亮度）** | 正常 | 加速度计、陀螺仪与环境光传感器（MediaTek SCP + `tb330fu_iio` + `android.hardware.sensors-service.multihal` + `tb330fu-sensor-iio-producer` → `iio-sensor-proxy`） |
+| **前后摄像头（后置 8MP + 前置 5MP）** | 正常 | `/dev/video-rear` (`sc820cs`) 与 `/dev/video-front` (`s5k4h7lyfront`) 1080p 30 fps，基于原生 `camerahalserver` + `tb330fu-camera-daemon` + 安全 `/proc/ged` 兼容模块 [`tb330xu_ged_ge.c`](kernel-modules/ged_ge/tb330xu_ged_ge.c) + `v4l2loopback` |
 | **触控屏** | 正常 | **Novatek NT36523N**（`nvt_36523n.ko`）与 **Himax HX83102J**（`himax-touchscreen`）+ `tb330fu-touchd` + GNOME 屏幕键盘 |
 | **手写笔（Lenovo Tab Pen）** | 正常 | `tb330xu-stylusd`（`uinput` 代理 + `/proc/support_pen`），横竖屏均精准 1:1 映射 |
 | **4G LTE 基带 / SIM 卡 (`TB330XU`)** | 正常 | 完整 MT6768 CCCI 栈 + 真实 `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`，`/dev/ttyC0`，`ccmni0..20`。`nvdata`/`protect1`/`protect2` 采用只读 `overlayfs` 保护 |
@@ -35,8 +38,7 @@
 | **TeOS Store（应用商店）** | 正常 | 原生 GTK4/Libadwaita ARM64 应用商店（Flathub `--user` + FlatPark `--user` + APT，避开 `revokefs-fuse` 错误）：[`scripts/install-teos-store.sh`](scripts/install-teos-store.sh) |
 | **Waydroid（Android + Panfrost GPU）** | 正常 | 在原生 GKI 6.6 上**无需 `CONFIG_PID_NS`** 运行完整 Android（`libprocessgroup_setup.so` + `vold` overlay 补丁 + `lxc.namespace.keep`）：[`scripts/tb330-fix-waydroid.sh`](scripts/tb330-fix-waydroid.sh) |
 | **x86-64 / Windows 应用与 Steam** | 正常 | FEX-Emu (ARMv8.2) + Wine 10.0（`amd64`+`i386`）+ SysV IPC 兼容层 [`scripts/sysvipc_shim.c`](scripts/sysvipc_shim.c) + **原生 64 位 Steam (`steamrt64`)**：[`scripts/tb330-fix-steam.sh`](scripts/tb330-fix-steam.sh) |
-| **一键旋转屏幕** | 正常 | GNOME Dock 旋转按钮（`tb330xu-rotate`） |
-| **摄像头 / S3 深度休眠** | 未实现 | 需闭源 Android Camera HAL3（支持外接 USB OTG 摄像头） |
+| **一键旋转屏幕** | 正常 | GNOME Dock 旋转按钮（`tb330xu-rotate`）+ 加速度计自动旋转 |
 
 ---
 

@@ -1,0 +1,12 @@
+[Unit]
+Description=TB330XU Android Binder HAL Runtime (Sensors + Camera3)
+After=tb330xu-modem.service tb330xu-hw-extras.service
+Wants=tb330xu-modem.service tb330xu-hw-extras.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tb330xu-android-hal.sh
+
+[Install]
+WantedBy=multi-user.target

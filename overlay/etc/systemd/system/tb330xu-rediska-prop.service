@@ -1,0 +1,18 @@
+[Unit]
+Description=TB330XU Rediska Android Property Service
+After=tb330xu-modem.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+Environment=ANDROID_ROOT=/system
+Environment=ANDROID_DATA=/run/tb330-hal/data
+Environment=ANDROID_RUNTIME_ROOT=/apex/com.android.runtime
+Environment=LD_LIBRARY_PATH=/system/lib64:/system_ext/lib64:/vendor/lib64:/apex/com.android.runtime/lib64:/apex/com.android.i18n/lib64
+Environment=LD_PRELOAD=/usr/lib/tb330fu/rediska/librediska-no-selinux-xattr.so
+Environment=REDISKA_PROPERTY_INFO_SOURCE=/usr/lib/tb330fu/rediska/property_info
+ExecStart=/apex/com.android.runtime/bin/linker64 /usr/local/libexec/rediska-android-property-service /run/tb330-hal/props.seed
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

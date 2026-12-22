@@ -19,9 +19,12 @@
 | Компонент | Статус | Детали реализации |
 |---|---|---|
 | **Загрузка с eMMC (ROW LK + ROW DTBO)** | Работает | Ядро `6.6.30-android15-8-gda510ce0fdcf-4k`, свой `vendor_boot` (DTB-патч, `INTPOL_APPLY=0`, `LABEL=TB330XU_UBUNTU`) |
-| **Дисплей (90 Гц + яркость)** | Работает | `simpledrm` + `tb330fu_ovl`, ШИМ-подсветка `DISP_PWM0` |
+| **Дисплей (90 Гц + яркость)** | Работает | Нативный **`mediatek-drm`** (atomic KMS, 90 Гц, `UNDERFLOWS=0` с [`90-tb330-mutter.conf`](overlay/etc/environment.d/90-tb330-mutter.conf)), ШИМ-подсветка `DISP_PWM0` |
 | **GPU (Mali-G52 r1)** | Работает | Аппаратное ускорение **Panfrost** (OpenGL 3.1 / GLES 3.1, Mesa 25.2.8), группа `render` |
-| **CPU DVFS + Псевдо-сон** | Работает | A55 500–1800 МГц, A75 850–2000 МГц; демон `tb330xu-powersave` при выключении экрана (`bl_power=4`) сбрасывает CPU до `500/850 МГц` |
+| **CPU DVFS + Глубокий S3-сон** | Работает | A55 500–1800 МГц, A75 850–2000 МГц; настоящий глубокий сон **`mem [deep]`** через MTK SPM (`systemctl suspend` + [`10-tb330-preflight.conf`](overlay/etc/systemd/system/systemd-suspend.service.d/10-tb330-preflight.conf) + [`90-tb330-resume`](overlay/usr/lib/systemd/system-sleep/90-tb330-resume)) |
+| **Магнитный чехол (Hall `SW_LID`)** | Работает | [`tb330fu-folio-lid.service`](overlay/etc/systemd/system/tb330fu-folio-lid.service) — авто-блокировка/сон при закрытии крышки и пробуждение при открытии |
+| **Датчики (автоповорот / автояркость)** | Работает | Акселерометр, гироскоп и датчик освещённости (MediaTek SCP + `tb330fu_iio` + `android.hardware.sensors-service.multihal` + `tb330fu-sensor-iio-producer` → `iio-sensor-proxy`) |
+| **Камеры (8 МП задняя + 5 МП фронт)** | Работает | `/dev/video-rear` (`sc820cs`) и `/dev/video-front` (`s5k4h7lyfront`) 1080p 30 fps через нативный `camerahalserver` + `tb330fu-camera-daemon` + безопасный `/proc/ged` шим [`tb330xu_ged_ge.c`](kernel-modules/ged_ge/tb330xu_ged_ge.c) + `v4l2loopback` |
 | **Тачскрин** | Работает | **Novatek NT36523N** (`nvt_36523n.ko`) и **Himax HX83102J** (`himax-touchscreen`) + `tb330fu-touchd` + экранная клавиатура GNOME |
 | **Стилус (Lenovo Tab Pen)** | Работает | `tb330xu-stylusd` (`uinput` прокси + `/proc/support_pen`), точное 1:1 попадание в горизонте и вертикали |
 | **4G LTE-модем / SIM (`TB330XU`)** | Работает | Полный стек MT6768 CCCI + реальный `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`, `/dev/ttyC0`, `ccmni0..20`. Безопасный read-only `overlayfs` для `nvdata`/`protect1`/`protect2` |
@@ -35,8 +38,7 @@
 | **TeOS Store (магазин приложений)** | Работает | Нативный GTK4/Libadwaita магазин для ARM64 (Flathub `--user` + FlatPark `--user` + APT, без ошибок `revokefs-fuse`): [`scripts/install-teos-store.sh`](scripts/install-teos-store.sh) |
 | **Waydroid (Android + Panfrost GPU)** | Работает | Полноценный Android на стоковом GKI 6.6 **без `CONFIG_PID_NS`** (патчи `libprocessgroup_setup.so` + `vold` в overlay + `lxc.namespace.keep`): [`scripts/tb330-fix-waydroid.sh`](scripts/tb330-fix-waydroid.sh) |
 | **x86-64 / Windows игры и Steam** | Работает | FEX-Emu (ARMv8.2) + Wine 10.0 (`amd64`+`i386`) + SysV IPC шим [`scripts/sysvipc_shim.c`](scripts/sysvipc_shim.c) + **нативный 64-битный Steam (`steamrt64`)**: [`scripts/tb330-fix-steam.sh`](scripts/tb330-fix-steam.sh) |
-| **Кнопка поворота экрана** | Работает | 1 тап в доке GNOME (`tb330xu-rotate` через `org.gnome.Mutter.DisplayConfig`) |
-| **Камера / Глубокий S3-сон** | Не реализовано | Требуется закрытый Android Camera HAL3 (работают внешние USB-вебкамеры по OTG) |
+| **Кнопка поворота экрана** | Работает | 1 тап в доке GNOME (`tb330xu-rotate` через `org.gnome.Mutter.DisplayConfig`) + автоматический поворот по акселерометру |
 
 ---
 

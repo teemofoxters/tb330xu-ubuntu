@@ -19,9 +19,12 @@ Runs on the stock Android 15 (ZUI 17) GKI kernel `6.6.30-android15-8-gda510ce0fd
 | Component | Status | Details |
 |---|---|---|
 | **eMMC Boot (ROW LK + ROW DTBO)** | Working | Kernel `6.6.30-android15-8-gda510ce0fdcf-4k`, custom `vendor_boot` (`INTPOL_APPLY=0`, `LABEL=TB330XU_UBUNTU`) |
-| **Display (90 Hz + Backlight)** | Working | `simpledrm` + `tb330fu_ovl`, `DISP_PWM0` brightness control |
+| **Display (90 Hz + Backlight)** | Working | Native **`mediatek-drm`** (atomic KMS, 90 Hz, `UNDERFLOWS=0` via [`90-tb330-mutter.conf`](overlay/etc/environment.d/90-tb330-mutter.conf)), `DISP_PWM0` brightness control |
 | **GPU (Mali-G52 r1)** | Working | Hardware-accelerated **Panfrost** (OpenGL 3.1 / GLES 3.1, Mesa 25.2.8), `render` group |
-| **CPU DVFS + Screen-off Power Save** | Working | A55 500–1800 MHz, A75 850–2000 MHz; `tb330xu-powersave` caps CPU to `500/850 MHz` when `bl_power=4` |
+| **CPU DVFS + Deep S3 Suspend** | Working | A55 500–1800 MHz, A75 850–2000 MHz; real **`mem [deep]`** S3 suspend & resume via MTK SPM (`systemctl suspend` + [`10-tb330-preflight.conf`](overlay/etc/systemd/system/systemd-suspend.service.d/10-tb330-preflight.conf) + [`90-tb330-resume`](overlay/usr/lib/systemd/system-sleep/90-tb330-resume)) |
+| **Magnetic Folio Cover (`SW_LID`)** | Working | [`tb330fu-folio-lid.service`](overlay/etc/systemd/system/tb330fu-folio-lid.service) — automatic sleep/lock on lid close and wake on open |
+| **Hardware Sensors (Auto-Rotate / ALS)** | Working | Accelerometer, gyroscope, and ambient light sensor (MediaTek SCP + `tb330fu_iio` + `android.hardware.sensors-service.multihal` + `tb330fu-sensor-iio-producer` → `iio-sensor-proxy`) |
+| **Cameras (8MP Rear + 5MP Front)** | Working | `/dev/video-rear` (`sc820cs`) & `/dev/video-front` (`s5k4h7lyfront`) 1080p 30 fps via native `camerahalserver` + `tb330fu-camera-daemon` + safe `/proc/ged` shim [`tb330xu_ged_ge.c`](kernel-modules/ged_ge/tb330xu_ged_ge.c) + `v4l2loopback` |
 | **Touchscreen** | Working | **Novatek NT36523N** (`nvt_36523n.ko`) & **Himax HX83102J** (`himax-touchscreen`) + `tb330fu-touchd` + GNOME OSK |
 | **Stylus (Lenovo Tab Pen)** | Working | `tb330xu-stylusd` (`uinput` proxy + `/proc/support_pen`), accurate 1:1 mapping in landscape & portrait |
 | **4G LTE Modem / SIM (`TB330XU`)** | Working | Full MT6768 CCCI stack + real `MTK_INTERNAL_SPM.ko` + `mtk-dvfsrc-start.ko` + `ccci_rpcd`/`ccci_mdinit` → `md1:4 READY`, `/dev/ttyC0`, `ccmni0..20`. Safe read-only `overlayfs` for `nvdata`/`protect1`/`protect2` |
@@ -35,8 +38,7 @@ Runs on the stock Android 15 (ZUI 17) GKI kernel `6.6.30-android15-8-gda510ce0fd
 | **TeOS Store (App Store)** | Working | Native GTK4/Libadwaita ARM64 app store (Flathub `--user` + FlatPark `--user` + APT, no `revokefs-fuse` errors): [`scripts/install-teos-store.sh`](scripts/install-teos-store.sh) |
 | **Waydroid (Android + Panfrost GPU)** | Working | Full Android on stock GKI 6.6 **without `CONFIG_PID_NS`** (`libprocessgroup_setup.so` + `vold` overlay patches + `lxc.namespace.keep`): [`scripts/tb330-fix-waydroid.sh`](scripts/tb330-fix-waydroid.sh) |
 | **x86-64 / Windows Apps & Steam** | Working | FEX-Emu (ARMv8.2) + Wine 10.0 (`amd64`+`i386`) + SysV IPC shim [`scripts/sysvipc_shim.c`](scripts/sysvipc_shim.c) + **native 64-bit Steam (`steamrt64`)**: [`scripts/tb330-fix-steam.sh`](scripts/tb330-fix-steam.sh) |
-| **Screen Rotation Button** | Working | 1-tap GNOME Dock toggle (`tb330xu-rotate` via `org.gnome.Mutter.DisplayConfig`) |
-| **Camera / Deep S3 Suspend** | Not implemented | Requires proprietary Android Camera HAL3 (external USB OTG webcams work) |
+| **Screen Rotation Button** | Working | 1-tap GNOME Dock toggle (`tb330xu-rotate` via `org.gnome.Mutter.DisplayConfig`) + automatic rotation via accelerometer |
 
 ---
 

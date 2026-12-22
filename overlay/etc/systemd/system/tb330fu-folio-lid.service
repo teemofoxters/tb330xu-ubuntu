@@ -1,0 +1,15 @@
+[Unit]
+Description=TB330FU folio hall_irq to standard SW_LID input proxy
+After=local-fs.target systemd-udevd.service tb330fu-devd.service
+Before=graphical.target
+
+[Service]
+Type=simple
+ExecStartPre=/bin/sh -c 'grep -q "^hall_mod " /proc/modules || /sbin/insmod /usr/lib/tb330fu/modules/hall_mod.ko'
+ExecStartPre=/usr/bin/test -c /dev/uinput
+ExecStart=/usr/local/sbin/tb330fu-folio-lid
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

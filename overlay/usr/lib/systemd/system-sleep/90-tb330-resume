@@ -1,0 +1,15 @@
+#!/bin/sh
+BL="/sys/class/leds/lcd-backlight/brightness"
+SAVE="/run/tb330-saved-brightness"
+if [ "${1:-}" = "post" ]; then
+    CUR=102
+    [ -r "$SAVE" ] && CUR=$(cat "$SAVE" 2>/dev/null || echo 102)
+    [ "${CUR:-0}" -le 0 ] && CUR=102
+    [ -w "$BL" ] && echo "$CUR" > "$BL" 2>/dev/null || true
+    if [ -S /run/user/1000/bus ]; then
+        runuser -u ubuntu -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+            busctl --user set-property org.gnome.Mutter.DisplayConfig /org/gnome/Mutter/DisplayConfig \
+            org.gnome.Mutter.DisplayConfig PowerSaveMode i 0 >/dev/null 2>&1 || true
+    fi
+fi
+exit 0
